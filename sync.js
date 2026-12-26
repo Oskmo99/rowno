@@ -1,6 +1,13 @@
 import { store } from './store.js';
 export const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 
+// Przyjmuje też wklejone z otoczeniem: „Klucz: …”, spacje, adres z /u/1/ przy kilku kontach.
+export function cleanUrl(t) {
+  const m = t.match(/script\.google\.com\/macros\/(?:u\/\d+\/)?s\/([\w-]{6,})\/exec/);
+  return m ? `https://script.google.com/macros/s/${m[1]}/exec` : t.trim();
+}
+export const cleanKey = t => t.replace(/^\s*.*klucz\s*:/i, '').replace(/\s/g, '');
+
 export const makeCode = ({ url, key }) => btoa(`${url}|${key}`);
 export function readCode(code) {
   try {

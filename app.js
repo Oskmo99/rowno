@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { store } from './store.js';
-import { syncNow, syncSoon, status, exchange, makeCode, readCode, URL_RE } from './sync.js';
+import { syncNow, syncSoon, status, exchange, makeCode, readCode, cleanUrl, cleanKey, URL_RE } from './sync.js';
 import { drawChart, kg, shortDate } from './chart.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -137,7 +137,7 @@ const field = (name, label, val, hint = '', extra = 'inputmode="decimal"') => `<
 const num = n => (n == null ? '' : String(n).replace('.', ','));
 
 function connectForm() {
-  return `<form data-form="connect"><label class="f">Kod połączenia z drugiego urządzenia<input class="in" name="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><details class="mt"><summary>To pierwsze urządzenie</summary>${field('url', 'Adres aplikacji internetowej', '', 'Kończy się na /exec', 'inputmode="url" autocapitalize="off" spellcheck="false"')}${field('key', 'Klucz', '', 'Z dziennika funkcji „przygotuj”', 'autocapitalize="off" spellcheck="false"')}</details><p class="err" role="alert"></p><button class="btn main wide mt">Połącz</button></form>`;
+  return `<form data-form="connect"><label class="f">Kod połączenia z drugiego urządzenia<input class="in" name="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><details class="mt"><summary>Mam adres i klucz</summary>${field('url', 'Adres aplikacji internetowej', '', 'Kończy się na /exec', 'inputmode="url" autocapitalize="off" spellcheck="false"')}${field('key', 'Klucz', '', 'Z dziennika funkcji „przygotuj”', 'autocapitalize="off" spellcheck="false"')}</details><p class="err" role="alert"></p><button class="btn main wide mt">Połącz</button></form>`;
 }
 
 function settingsCol(s) {
@@ -363,9 +363,9 @@ const forms = {
   },
   async connect(f, err) {
     const code = f.code.value.trim();
-    const cfg = code ? readCode(code) : { url: f.url.value.trim(), key: f.key.value.trim() };
+    const cfg = code ? readCode(code) : { url: cleanUrl(f.url.value), key: cleanKey(f.key.value) };
     if (!cfg) return err('Kod jest niepełny. Skopiuj go jeszcze raz w całości.');
-    if (!URL_RE.test(cfg.url)) return err('Adres powinien zaczynać się od https://script.google.com/macros/s/ i kończyć na /exec.');
+    if (!URL_RE.test(cfg.url)) return err('To nie jest pełny adres skryptu. Skopiuj go w Apps Script: Wdróż → Zarządzaj wdrożeniami → Aplikacja internetowa → Kopiuj.');
     if (!cfg.key) return err('Wpisz klucz.');
     const b = $('button.main', f); b.disabled = true; b.textContent = 'Łączę…'; err('');
     try {

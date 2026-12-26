@@ -26,7 +26,7 @@ W repozytorium jest tylko kod. Nie wrzucaj tam kopii danych, klucza ani kodu po�
 
 1. Otwórz adres strony w Safari, potem **Udostępnij → Do ekranu początkowego**.
 2. Otwórz aplikację **z ikony** i wpisz wagę oraz cel. Safari i ikona mają osobne dane.
-3. **Ustawienia → Synchronizacja → To pierwsze urządzenie**: wklej adres `/exec` i klucz, **Połącz**.
+3. **Ustawienia → Synchronizacja → Mam adres i klucz**: wklej adres `/exec` i klucz, **Połącz**.
 4. **Kopiuj kod dla drugiego urządzenia** i prześlij go sobie bezpiecznie, np. przez notatkę na iCloud.
 
 ## 4. Windows

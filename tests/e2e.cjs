@@ -26,7 +26,8 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
   await a.click('nav >> text=Ustawienia'); await a.click('summary');
   await a.fill('[name=url]', URLX); await a.fill('[name=key]', 'zly'); await a.click('button:text-is("Połącz")');
   await a.waitForFunction(() => /Klucz się nie/.test(document.querySelector('[data-form=connect] .err').textContent));
-  await a.fill('[name=key]', g.props.KEY); await a.click('button:text-is("Połącz")'); await a.waitForSelector('.chip.ok');
+  await a.fill('[name=url]', 'https://script.google.com/macros/s/AKfy…długi ciąg…/exec'); await a.click('button:text-is("Połącz")'); assert.match(await a.textContent('[data-form=connect] .err'), /nie jest pełny/);
+  await a.fill('[name=url]', ' ' + URLX.replace('/s/', '/u/1/s/') + ' '); await a.fill('[name=key]', '15:02:11 Info Klucz: ' + g.props.KEY + ' '); await a.click('button:text-is("Połącz")'); await a.waitForSelector('.chip.ok');
   // PC: połączenie kodem
   const code = Buffer.from(`${URLX}|${g.props.KEY}`).toString('base64');
   const B = await dev({ viewport: { width: 1280, height: 900 } }), p = B.p; await p.goto(base);

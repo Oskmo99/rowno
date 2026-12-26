@@ -327,9 +327,16 @@ const store = {
 };
 
 return{store}})();
-const {syncNow,syncSoon,status,exchange,makeCode,readCode,URL_RE}=(()=>{
+const {syncNow,syncSoon,status,exchange,makeCode,readCode,cleanUrl,cleanKey,URL_RE}=(()=>{
 
 const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+
+// Przyjmuje też wklejone z otoczeniem: „Klucz: …”, spacje, adres z /u/1/ przy kilku kontach.
+function cleanUrl(t) {
+  const m = t.match(/script\.google\.com\/macros\/(?:u\/\d+\/)?s\/([\w-]{6,})\/exec/);
+  return m ? `https://script.google.com/macros/s/${m[1]}/exec` : t.trim();
+}
+const cleanKey = t => t.replace(/^\s*.*klucz\s*:/i, '').replace(/\s/g, '');
 
 const makeCode = ({ url, key }) => btoa(`${url}|${key}`);
 function readCode(code) {
@@ -381,7 +388,7 @@ async function syncNow(onChange) {
 }
 function syncSoon(onChange) { clearTimeout(timer); timer = setTimeout(() => syncNow(onChange), 1200); }
 
-return{URL_RE,makeCode,readCode,exchange,status,syncNow,syncSoon}})();
+return{URL_RE,cleanUrl,cleanKey,makeCode,readCode,exchange,status,syncNow,syncSoon}})();
 const {drawChart,kg,shortDate}=(()=>{const{dayNum,addDays}=L;
 
 const MON = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
@@ -604,7 +611,7 @@ const field = (name, label, val, hint = '', extra = 'inputmode="decimal"') => `<
 const num = n => (n == null ? '' : String(n).replace('.', ','));
 
 function connectForm() {
-  return `<form data-form="connect"><label class="f">Kod połączenia z drugiego urządzenia<input class="in" name="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><details class="mt"><summary>To pierwsze urządzenie</summary>${field('url', 'Adres aplikacji internetowej', '', 'Kończy się na /exec', 'inputmode="url" autocapitalize="off" spellcheck="false"')}${field('key', 'Klucz', '', 'Z dziennika funkcji „przygotuj”', 'autocapitalize="off" spellcheck="false"')}</details><p class="err" role="alert"></p><button class="btn main wide mt">Połącz</button></form>`;
+  return `<form data-form="connect"><label class="f">Kod połączenia z drugiego urządzenia<input class="in" name="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><details class="mt"><summary>Mam adres i klucz</summary>${field('url', 'Adres aplikacji internetowej', '', 'Kończy się na /exec', 'inputmode="url" autocapitalize="off" spellcheck="false"')}${field('key', 'Klucz', '', 'Z dziennika funkcji „przygotuj”', 'autocapitalize="off" spellcheck="false"')}</details><p class="err" role="alert"></p><button class="btn main wide mt">Połącz</button></form>`;
 }
 
 function settingsCol(s) {
@@ -830,9 +837,9 @@ const forms = {
   },
   async connect(f, err) {
     const code = f.code.value.trim();
-    const cfg = code ? readCode(code) : { url: f.url.value.trim(), key: f.key.value.trim() };
+    const cfg = code ? readCode(code) : { url: cleanUrl(f.url.value), key: cleanKey(f.key.value) };
     if (!cfg) return err('Kod jest niepełny. Skopiuj go jeszcze raz w całości.');
-    if (!URL_RE.test(cfg.url)) return err('Adres powinien zaczynać się od https://script.google.com/macros/s/ i kończyć na /exec.');
+    if (!URL_RE.test(cfg.url)) return err('To nie jest pełny adres skryptu. Skopiuj go w Apps Script: Wdróż → Zarządzaj wdrożeniami → Aplikacja internetowa → Kopiuj.');
     if (!cfg.key) return err('Wpisz klucz.');
     const b = $('button.main', f); b.disabled = true; b.textContent = 'Łączę…'; err('');
     try {
