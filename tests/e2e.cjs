@@ -19,9 +19,9 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
   await a.fill('[name=goal]', '98'); await a.click('text=Zaczynam');
   assert.match(await a.textContent('.hero'), /104,2kg.*Zostało 6,2 kg/);
   // nawyk, przełączanie
-  await a.click('[data-h=bike][data-v="1"]'); assert.match(await a.textContent('.today'), /1 z 3 w tym tygodniu/);
-  await a.click('[data-h=bike][data-v="1"]'); assert.match(await a.textContent('.today'), /0 z 3 w tym tygodniu/);
-  await a.click('[data-h=bike][data-v="3"]'); assert.match(await a.textContent('.today'), /0 z 3 w tym/); assert.equal(await a.getAttribute('[data-h=bike][data-v="3"]', 'aria-pressed'), 'true');
+  await a.click('[data-h=bike][data-v="1"]'); assert.match(await a.textContent('.today'), /1 z 3 w tygodniu/);
+  await a.click('[data-h=bike][data-v="1"]'); assert.match(await a.textContent('.today'), /0 z 3 w tygodniu/);
+  await a.click('[data-h=bike][data-v="3"]'); assert.match(await a.textContent('.today'), /0 z 3 w tyg/); assert.equal(await a.getAttribute('[data-h=bike][data-v="3"]', 'aria-pressed'), 'true');
   assert.equal(await a.locator('.habit').count(), 6); await a.click('[data-h=meal][data-v="2"]'); await a.click('[data-act=shorts][data-v="1"]');
   // połączenie
   await a.click('nav >> text=Ustawienia'); await a.click('summary');
@@ -62,6 +62,12 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
     const { p: q, c } = await dev({ deviceScaleFactor: 2, ...o }); await q.goto(base + '?demo');
     for (const [k, l] of [['dzis', 'Dziś'], ['postep', 'Postęp'], ['ustawienia', 'Ustawienia']]) { const t = q.locator('nav button', { hasText: l }).first(); if (!await t.isVisible()) continue; await t.click(); if (k === 'postep') await q.locator('.chart svg').hover(); await over(q, n + k); await cards(q, n + k); await q.screenshot({ path: `${out}/${n}-${k}.png`, fullPage: !/^pc/.test(n) }); }
     if (n === 'tel' || n === 'maly') { await q.locator('nav button').first().click(); await q.click('text=Dodaj pomiar'); await q.screenshot({ path: `${out}/${n}-okno.png` }); }
+    if (/^(tel|maly|tablet)/.test(n)) { // pasek stoi na dole także po przewinięciu i po klawiaturze
+      await q.locator('nav button').first().click().catch(() => {}); if (await q.locator('dialog[open]').count()) { await q.keyboard.press('Escape'); await q.locator('nav button').first().click(); }
+      const at = () => q.evaluate(() => { const r = document.querySelector('nav').getBoundingClientRect(); return [Math.round(innerHeight - r.bottom), scrollY, document.documentElement.scrollHeight - innerHeight]; });
+      assert.deepEqual(await at(), [0, 0, 0], n); await q.evaluate(() => { document.querySelector('.scroll').scrollTop = 400; }); assert.deepEqual(await at(), [0, 0, 0], n);
+      const y = await q.evaluate(() => document.querySelector('.scroll').scrollTop); await q.evaluate(() => document.querySelector('[data-h=supper][data-v="2"]').click()); assert.equal(await q.evaluate(() => document.querySelector('.scroll').scrollTop), y);
+      assert.notEqual(await q.evaluate(() => getComputedStyle(document.querySelector('nav')).position), 'fixed'); }
     await c.close(); }
   // stany szczególne
   const day = i => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
@@ -71,7 +77,6 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
     kgs.forEach((v, i) => { const d = day((kgs.length - 1 - i) * 7); rec['weight:' + d] = { id: 'weight:' + d, type: 'weight', date: d, value: { kg: v, energy: n === 'szybko' ? 1 : 3 }, updated: 1 }; });
     await c.addInitScript(r => { if (!localStorage['rowno.records']) localStorage['rowno.records'] = r; }, JSON.stringify(rec));
     await q.goto(base); assert.match(await q.textContent('.today'), want); await over(q, n);
-    await q.addStyleTag({ content: 'nav{position:static!important}' });
     await q.screenshot({ path: `${out}/s-${n}.png`, fullPage: true });
     if (n === 'cel') { await q.click('text=Nowy etap'); await q.fill('dialog [name=goal]', '90'); await q.fill('dialog [name=goalDate]', day(-14)); await q.click('dialog .btn.main'); assert.match(await q.textContent('dialog .err'), /za szybko/); await q.fill('dialog [name=goalDate]', ''); await q.click('dialog .btn.main'); assert.match(await q.textContent('.hero'), /Zostało 5,5 kg/); }
     if (n === 'utrzymanie') { await q.click('nav >> text=Postęp'); assert.match(await q.textContent('.progress'), /1 z 1|5 z 5/); await q.screenshot({ path: `${out}/s-utrz-postep.png`, fullPage: true }); }

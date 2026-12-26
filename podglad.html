@@ -21,7 +21,11 @@ h1,h2,h3,p{margin:0}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.shell{max-width:1120px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 96px) max(16px,env(safe-area-inset-left))}
+html{overscroll-behavior:none}
+.shell{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+@media(display-mode:standalone){.shell{height:100vh}}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.page{max-width:1120px;margin:auto;padding:14px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
 .top{display:flex;align-items:center;gap:12px;margin:4px 2px 16px;min-height:44px}
 .top h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;font-weight:700}
 .top .date{color:var(--ink2);font-size:15px}
@@ -102,7 +106,7 @@ textarea.in{resize:vertical;min-height:110px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end;margin-top:16px}.two label.f{margin-top:0}
 .err{color:var(--bad);font-size:15px;margin-top:10px}.err:empty{display:none}
 .mt{margin-top:16px}
-nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:2}
+nav{flex:none;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px max(6px,calc(env(safe-area-inset-bottom) - 8px))}
 nav button{border:0;background:none;flex:1;max-width:160px;min-height:50px;color:var(--ink2);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current]{color:var(--acc)}
@@ -120,10 +124,10 @@ dialog h2{font-size:22px;letter-spacing:-.02em;margin-bottom:16px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media(max-width:380px){.big{font-size:58px}}
 @media(min-width:960px){
- .shell{padding-top:24px;padding-bottom:48px}
- nav{position:static;background:none;border:0;padding:0;margin-left:auto;gap:4px}nav .np{display:none}
+ .shell{height:auto!important;display:block;position:relative;max-width:1120px;margin:auto;padding:0}
+ .scroll{overflow:visible}.page{padding:24px 16px 48px}
+ nav{position:absolute;top:28px;right:16px;background:none;border:0;padding:0;gap:4px}.top{margin-right:260px}nav .np{display:none}
  nav button{flex-direction:row;font-size:15px;padding:0 16px;max-width:none;min-height:44px}nav button[aria-current]{background:var(--card)}nav svg{width:20px;height:20px}
- .top .chip{margin-left:0}
  .cols{display:grid;grid-template-columns:minmax(360px,5fr) 7fr;gap:16px;align-items:start}
  [data-tab=today] .progress,[data-tab=progress] .today{display:flex}
  [data-tab=settings] .cols{display:block}[data-tab=settings] .settings{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
@@ -547,10 +551,10 @@ function habitText(name, date) {
   const weekend = L.weekday(date) > 4;
   if (name === 'bike') {
     const n = L.bikeWeek(store.records, date), g = settings().bike;
-    return ['Orbitrek', `${n} z ${g} w tym tygodniu${n >= g ? ', plan zrobiony' : ''}`, '10 min'];
+    return ['Orbitrek', `${n} z ${g} w tygodniu${n >= g ? ' ✓' : ''}`, '10 min'];
   }
   return {
-    sleep: ['Sen', 'Ostatnia noc, ok. 7 godzin', 'Mało'],
+    sleep: ['Sen', 'Ok. 7 godzin', 'Mało'],
     breakfast: ['Śniadanie', 'Może być małe', 'Mało'],
     meal: weekend ? ['Drugie śniadanie', 'Choćby kanapka', 'Mało'] : ['Posiłek w szkole', 'Choćby kanapka', 'Mało'],
     dinner: ['Obiad', weekend ? 'O stałej porze' : 'Zaraz po powrocie', 'Mało'],
@@ -664,16 +668,17 @@ function render() {
   const t = today(), s = settings();
   if (t !== shownDay) { ui.day = 0; shownDay = t; }
   if (!s.goal) { app.innerHTML = startScreen(); return; }
-  const ws = L.weightsOf(store.records), y = scrollY;
+  const ws = L.weightsOf(store.records), y = scrollY, inner = $('.scroll')?.scrollTop ?? 0;
   const focus = document.activeElement?.dataset?.act ? { ...document.activeElement.dataset } : null;
   const title = { today: 'Dziś', progress: 'Postęp', settings: 'Ustawienia' };
   const long = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
-  app.innerHTML = `<div class="shell" data-tab="${ui.tab}"><header class="top"><div><h1>${title[ui.tab]}</h1><div class="date">${long}</div></div><nav aria-label="Główna">${Object.keys(title).map(k => `<button class="${k === 'progress' ? 'np' : ''}" data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${icon[k]}${title[k]}</button>`).join('')}</nav>${chip()}</header>
+  app.innerHTML = `<div class="shell" data-tab="${ui.tab}"><div class="scroll"><div class="page"><header class="top"><div><h1>${title[ui.tab]}</h1><div class="date">${long}</div></div>${chip()}</header>
   ${store.demo ? '<p class="banner">Podgląd z przykładowymi danymi. Zmiany nie są zapisywane.</p>' : ''}
-  <main class="cols">${ui.tab === 'settings' ? `<div class="col settings">${settingsCol(s)}</div>` : `<div class="col today">${alerts(ws, s)}${hero(ws, s, t)}${habits(t)}${shorts()}</div><div class="col progress">${progressCol(ws, s, t)}</div>`}</main></div>`;
+  <main class="cols">${ui.tab === 'settings' ? `<div class="col settings">${settingsCol(s)}</div>` : `<div class="col today">${alerts(ws, s)}${hero(ws, s, t)}${habits(t)}${shorts()}</div><div class="col progress">${progressCol(ws, s, t)}</div>`}</main></div></div><nav aria-label="Główna">${Object.keys(title).map(k => `<button class="${k === 'progress' ? 'np' : ''}" data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${icon[k]}${title[k]}</button>`).join('')}</nav></div>`;
   formDirty = false;
   chart();
   scrollTo(0, y);
+  $('.scroll').scrollTop = inner;
   if (focus) [...app.querySelectorAll(`[data-act="${focus.act}"]`)].find(b => ['v', 'h', 'd'].every(k => b.dataset[k] === focus[k]))?.focus({ preventScroll: true });
 }
 function chart() {
@@ -795,7 +800,7 @@ async function importData(file) {
 
 // ---------- Zdarzenia ----------
 const actions = {
-  tab: d => { const go = () => { ui.tab = d.v; ui.mode = undefined; formDirty = false; render(); scrollTo(0, 0); }; formDirty && d.v !== 'settings' ? ask('Porzucić zmiany?', 'Plan nie został zapisany.', 'Porzuć', go) : go(); },
+  tab: d => { const go = () => { ui.tab = d.v; ui.mode = undefined; formDirty = false; render(); scrollTo(0, 0); $('.scroll').scrollTop = 0; }; formDirty && d.v !== 'settings' ? ask('Porzucić zmiany?', 'Plan nie został zapisany.', 'Porzuć', go) : go(); },
   day: d => { ui.day = +d.v; render(); },
   range: d => { ui.range = +d.v; render(); },
   more: () => { ui.more = !ui.more; render(); },
@@ -880,6 +885,12 @@ app.addEventListener('submit', e => {
   const f = e.target, p = $('.err', f);
   forms[f.dataset.form](f, t => { p.textContent = t; if (t) p.scrollIntoView({ block: 'nearest' }); });
 });
+
+// iOS po schowaniu klawiatury potrafi zostawić przesunięte okno. Na telefonie przewija się
+// tylko .scroll, więc samo okno zawsze wraca na górę.
+const settle = () => { if ($('.scroll') && innerWidth < 960 && !document.activeElement?.matches?.('input,textarea')) scrollTo(0, 0); };
+document.addEventListener('focusout', () => setTimeout(settle, 60));
+visualViewport?.addEventListener('resize', () => setTimeout(settle, 60));
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(chart, 120); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (today() !== shownDay) refresh(); syncNow(onSync); } });

@@ -66,10 +66,10 @@ function habitText(name, date) {
   const weekend = L.weekday(date) > 4;
   if (name === 'bike') {
     const n = L.bikeWeek(store.records, date), g = settings().bike;
-    return ['Orbitrek', `${n} z ${g} w tym tygodniu${n >= g ? ', plan zrobiony' : ''}`, '10 min'];
+    return ['Orbitrek', `${n} z ${g} w tygodniu${n >= g ? ' ✓' : ''}`, '10 min'];
   }
   return {
-    sleep: ['Sen', 'Ostatnia noc, ok. 7 godzin', 'Mało'],
+    sleep: ['Sen', 'Ok. 7 godzin', 'Mało'],
     breakfast: ['Śniadanie', 'Może być małe', 'Mało'],
     meal: weekend ? ['Drugie śniadanie', 'Choćby kanapka', 'Mało'] : ['Posiłek w szkole', 'Choćby kanapka', 'Mało'],
     dinner: ['Obiad', weekend ? 'O stałej porze' : 'Zaraz po powrocie', 'Mało'],
@@ -183,16 +183,17 @@ function render() {
   const t = today(), s = settings();
   if (t !== shownDay) { ui.day = 0; shownDay = t; }
   if (!s.goal) { app.innerHTML = startScreen(); return; }
-  const ws = L.weightsOf(store.records), y = scrollY;
+  const ws = L.weightsOf(store.records), y = scrollY, inner = $('.scroll')?.scrollTop ?? 0;
   const focus = document.activeElement?.dataset?.act ? { ...document.activeElement.dataset } : null;
   const title = { today: 'Dziś', progress: 'Postęp', settings: 'Ustawienia' };
   const long = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
-  app.innerHTML = `<div class="shell" data-tab="${ui.tab}"><header class="top"><div><h1>${title[ui.tab]}</h1><div class="date">${long}</div></div><nav aria-label="Główna">${Object.keys(title).map(k => `<button class="${k === 'progress' ? 'np' : ''}" data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${icon[k]}${title[k]}</button>`).join('')}</nav>${chip()}</header>
+  app.innerHTML = `<div class="shell" data-tab="${ui.tab}"><div class="scroll"><div class="page"><header class="top"><div><h1>${title[ui.tab]}</h1><div class="date">${long}</div></div>${chip()}</header>
   ${store.demo ? '<p class="banner">Podgląd z przykładowymi danymi. Zmiany nie są zapisywane.</p>' : ''}
-  <main class="cols">${ui.tab === 'settings' ? `<div class="col settings">${settingsCol(s)}</div>` : `<div class="col today">${alerts(ws, s)}${hero(ws, s, t)}${habits(t)}${shorts()}</div><div class="col progress">${progressCol(ws, s, t)}</div>`}</main></div>`;
+  <main class="cols">${ui.tab === 'settings' ? `<div class="col settings">${settingsCol(s)}</div>` : `<div class="col today">${alerts(ws, s)}${hero(ws, s, t)}${habits(t)}${shorts()}</div><div class="col progress">${progressCol(ws, s, t)}</div>`}</main></div></div><nav aria-label="Główna">${Object.keys(title).map(k => `<button class="${k === 'progress' ? 'np' : ''}" data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${icon[k]}${title[k]}</button>`).join('')}</nav></div>`;
   formDirty = false;
   chart();
   scrollTo(0, y);
+  $('.scroll').scrollTop = inner;
   if (focus) [...app.querySelectorAll(`[data-act="${focus.act}"]`)].find(b => ['v', 'h', 'd'].every(k => b.dataset[k] === focus[k]))?.focus({ preventScroll: true });
 }
 function chart() {
@@ -314,7 +315,7 @@ async function importData(file) {
 
 // ---------- Zdarzenia ----------
 const actions = {
-  tab: d => { const go = () => { ui.tab = d.v; ui.mode = undefined; formDirty = false; render(); scrollTo(0, 0); }; formDirty && d.v !== 'settings' ? ask('Porzucić zmiany?', 'Plan nie został zapisany.', 'Porzuć', go) : go(); },
+  tab: d => { const go = () => { ui.tab = d.v; ui.mode = undefined; formDirty = false; render(); scrollTo(0, 0); $('.scroll').scrollTop = 0; }; formDirty && d.v !== 'settings' ? ask('Porzucić zmiany?', 'Plan nie został zapisany.', 'Porzuć', go) : go(); },
   day: d => { ui.day = +d.v; render(); },
   range: d => { ui.range = +d.v; render(); },
   more: () => { ui.more = !ui.more; render(); },
@@ -399,6 +400,12 @@ app.addEventListener('submit', e => {
   const f = e.target, p = $('.err', f);
   forms[f.dataset.form](f, t => { p.textContent = t; if (t) p.scrollIntoView({ block: 'nearest' }); });
 });
+
+// iOS po schowaniu klawiatury potrafi zostawić przesunięte okno. Na telefonie przewija się
+// tylko .scroll, więc samo okno zawsze wraca na górę.
+const settle = () => { if ($('.scroll') && innerWidth < 960 && !document.activeElement?.matches?.('input,textarea')) scrollTo(0, 0); };
+document.addEventListener('focusout', () => setTimeout(settle, 60));
+visualViewport?.addEventListener('resize', () => setTimeout(settle, 60));
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(chart, 120); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (today() !== shownDay) refresh(); syncNow(onSync); } });
