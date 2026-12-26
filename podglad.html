@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Równo – podgląd</title>
+<meta name="theme-color" content="#eef2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101311" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Równo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>:root{color-scheme:light dark;--bg:#eef2ec;--card:#fff;--ink:#17201a;--ink2:#56625a;--line:#dde4db;--fill:#eef2ec;--acc:#1f7a4d;--on:#fff;--soft:#dcefe2;--warn:#8a5200;--warnbg:#fdf0d8;--bad:#a8321f;--badbg:#fbe5e0;--shadow:0 1px 2px #17201a0d}
+@media(prefers-color-scheme:dark){:root{--bg:#101311;--card:#1c1f1d;--ink:#edf2ee;--ink2:#a3aea6;--line:#313733;--fill:#282d2a;--acc:#2fa56f;--on:#08130d;--soft:#1d3a2b;--warn:#f0bd6a;--warnbg:#3a2c12;--bad:#ff9f8c;--badbg:#411f18;--shadow:none}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.shell{max-width:1120px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 96px) max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:12px;margin:4px 2px 16px;min-height:44px}
+.top h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;font-weight:700}
+.top .date{color:var(--ink2);font-size:15px}
+.chip{margin-left:auto;border:0;background:var(--card);color:var(--ink2);border-radius:99px;min-height:44px;padding:0 14px;font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--ink2)}
+.chip.ok i{background:var(--acc)}.chip.error{color:var(--warn)}.chip.error i{background:var(--warn)}
+.chip.busy i{animation:p 1s infinite alternate}@keyframes p{to{opacity:.2}}
+.col{display:none;flex-direction:column;gap:14px;min-width:0}
+[data-tab=today] .today,[data-tab=progress] .progress,[data-tab=settings] .settings{display:flex}
+.card{background:var(--card);border-radius:20px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:18px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.sub{color:var(--ink2);font-size:15px}
+.big{font-size:68px;line-height:1;font-weight:700;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin:6px 0 10px}
+.big small{font-size:24px;font-weight:600;letter-spacing:-.01em;color:var(--ink2);margin-left:6px}
+.say{font-size:17px;font-weight:600}
+.bar{height:10px;background:var(--fill);border-radius:9px;margin:18px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;min-width:10px;background:var(--acc);border-radius:9px}
+.ends{display:flex;justify-content:space-between;color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums}
+.btn{border:0;border-radius:14px;min-height:50px;padding:10px 18px;font-weight:650;background:var(--fill);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.main{background:var(--acc);color:var(--on)}
+.btn.wide{width:100%}.btn.danger{color:var(--bad)}
+.btn:active{opacity:.75}
+.big+.say+.sub{margin-top:2px}.hero .btn{margin-top:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1 1 140px}
+.note{border-radius:20px;padding:18px 20px;background:var(--warnbg)}
+.note h2{font-size:17px;color:var(--warn);margin-bottom:4px;display:flex;gap:8px;align-items:center}
+.note.good{background:var(--soft)}.note.good h2{color:var(--ink)}
+.note .row{margin-top:14px}.note .btn:not(.main){background:var(--card)}
+.note ul{margin:8px 0 0;padding-left:20px}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:10px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600;color:var(--ink2);flex:1;white-space:nowrap}
+.seg [aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+@media(prefers-color-scheme:dark){.seg [aria-pressed=true]{background:#434a46}}
+.habit{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.habit:first-of-type{border-top:0;padding-top:4px}.habit:last-of-type{padding-bottom:0}
+.habit b{font-weight:600}.habit .sub{font-size:14px}
+.do{display:flex;gap:6px}
+.do button{border:0;background:var(--fill);color:var(--ink2);border-radius:12px;min-height:46px;padding:0 12px;font-size:14px;font-weight:600}
+.do button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.do .min[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.steps4 button{border:0;background:none;padding:0 0 4px;font-size:13px;line-height:1.25;color:var(--ink2);min-height:58px;display:flex;flex-direction:column;gap:9px;align-items:center;text-align:center}
+.steps4 button::before{content:"";width:100%;height:10px;border-radius:9px;background:var(--fill)}
+.steps4 .on::before{background:var(--acc)}.steps4 [aria-pressed=true]{color:var(--ink);font-weight:650}
+.chart{position:relative;margin-top:14px;min-height:80px}
+.chart svg{display:block;touch-action:pan-y;border-radius:8px}
+.grid{stroke:var(--line)}.tick{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+.goal{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:6 4}.goal-label{fill:var(--ink);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.band{fill:var(--acc);opacity:.1}
+.trend{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.dot{fill:var(--ink2);stroke:var(--card);stroke-width:1.5;opacity:.75}
+.cross{stroke:var(--ink2)}.hdot{fill:var(--acc);stroke:var(--card);stroke-width:2}
+.hover[hidden]{display:none}
+.tip{position:absolute;transform:translateX(-50%);pointer-events:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 12px;font-size:13px;white-space:nowrap;display:flex;flex-direction:column}
+.tip b{font-size:15px}
+.legend{display:flex;gap:18px;color:var(--ink2);font-size:14px;margin-top:10px}
+.legend span{display:flex;align-items:center;gap:7px}.legend i{width:9px;height:9px;border-radius:50%;background:var(--ink2)}.legend .l{width:18px;height:3px;background:var(--acc);border-radius:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
+.stat b{display:block;font-size:24px;letter-spacing:-.02em;font-weight:680;font-variant-numeric:tabular-nums}
+.stat span{color:var(--ink2);font-size:14px}
+.week{display:grid;grid-template-columns:minmax(78px,1fr) repeat(7,minmax(20px,30px));gap:9px 7px;align-items:center;font-size:14px}
+.week .d{text-align:center;color:var(--ink2)}.week .d.t{color:var(--ink);font-weight:700}
+.cell{aspect-ratio:1;border-radius:9px;background:var(--fill);display:grid;place-items:center;font-size:13px;font-weight:700}
+.cell.m{background:var(--soft)}.cell.f{background:var(--acc);color:var(--on)}
+.hist{list-style:none;margin:0;padding:0}
+.hist button{width:100%;border:0;background:none;text-align:left;display:grid;grid-template-columns:1fr auto auto;gap:2px 12px;align-items:baseline;padding:12px 0;min-height:48px;border-top:1px solid var(--line)}
+.hist li:first-child button{border-top:0}
+.hist b{font-size:17px;font-variant-numeric:tabular-nums}.hist .diff{color:var(--ink2);font-size:14px;min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.hist .n{grid-column:1/-1;color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
+.empty{color:var(--ink2);padding:18px 0}
+label.f{display:block;font-weight:600;font-size:15px;margin-top:16px}
+label.f:first-of-type{margin-top:0}
+.f .hint{display:block;font-weight:400;color:var(--ink2);font-size:14px}
+.in{display:block;width:100%;min-width:0;margin-top:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:48px;padding:10px 14px;font-weight:400;font-size:16px;-webkit-appearance:none;appearance:none}
+textarea.in{resize:vertical;min-height:110px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end;margin-top:16px}.two label.f{margin-top:0}
+.err{color:var(--bad);font-size:15px;margin-top:10px}.err:empty{display:none}
+.mt{margin-top:16px}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:2}
+nav button{border:0;background:none;flex:1;max-width:160px;min-height:50px;color:var(--ink2);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current]{color:var(--acc)}
+dialog{border:0;border-radius:24px;padding:24px;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto}
+dialog::backdrop{background:#0008}
+dialog h2{font-size:22px;letter-spacing:-.02em;margin-bottom:16px}
+.dial{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;margin-bottom:16px}
+.dial button{border:0;border-radius:50%;width:56px;height:56px;background:var(--fill);font-size:26px}
+.dial input{border:0;background:none;text-align:center;font-size:52px;font-weight:700;letter-spacing:-.04em;width:100%;min-width:0;padding:0;border-radius:12px;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+#toast div{background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 18px;display:flex;align-items:center;gap:8px;min-height:50px}
+#toast button{border:0;background:none;color:inherit;font-weight:700;min-height:44px;padding:0 12px;text-decoration:underline}
+.start{max-width:480px;margin:0 auto}.start h1{font-size:36px;letter-spacing:-.03em;line-height:1.1;margin:22px 0 10px}.start>p{color:var(--ink2);margin-bottom:22px}.start .card+.card,.start .note{margin-top:14px}.start .note{margin-bottom:14px}
+.banner{background:var(--soft);border-radius:14px;padding:10px 16px;font-size:14px;margin-bottom:14px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:380px){.big{font-size:58px}}
+@media(min-width:960px){
+ .shell{padding-top:24px;padding-bottom:48px}
+ nav{position:static;background:none;border:0;padding:0;margin-left:auto;gap:4px}nav .np{display:none}
+ nav button{flex-direction:row;font-size:15px;padding:0 16px;max-width:none;min-height:44px}nav button[aria-current]{background:var(--card)}nav svg{width:20px;height:20px}
+ .top .chip{margin-left:0}
+ .cols{display:grid;grid-template-columns:minmax(360px,5fr) 7fr;gap:16px;align-items:start}
+ [data-tab=today] .progress,[data-tab=progress] .today{display:flex}
+ [data-tab=settings] .cols{display:block}[data-tab=settings] .settings{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}
+ #toast{bottom:32px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:430px){.head:has([data-act=range]){flex-direction:column;align-items:stretch}.seg button{padding:0 8px}}
+.start{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+.two+label.f:first-of-type,.seg+label.f{margin-top:16px}
+.head+.habit{border-top:0;padding-top:4px}
+@media(max-width:430px){.habit{grid-template-columns:1fr;gap:10px}.do button{flex:1}}
+@media(max-width:380px){.week{grid-template-columns:62px repeat(7,minmax(0,1fr));gap:7px 4px}.dial input{font-size:42px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Aplikacja wymaga włączonego JavaScriptu.</noscript>
+<script>(()=>{globalThis.ROWNO_DEMO=true;
+const L=(()=>{
+// Czysta logika: bez DOM i bez sieci, żeby dało się ją testować.
+const DAY = 86400000;
+const HABITS = ['meal', 'dinner', 'bike'];
+
+function iso(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const dayNum = s => Math.round(Date.parse(s + 'T00:00:00Z') / DAY);
+const addDays = (s, n) => new Date((dayNum(s) + n) * DAY).toISOString().slice(0, 10);
+const weekday = s => (new Date(dayNum(s) * DAY).getUTCDay() + 6) % 7; // pn = 0
+const weekStart = s => addDays(s, -weekday(s));
+
+function parseKg(text) {
+  const t = String(text).trim().replace(',', '.');
+  if (!/^\d{2,3}(\.\d{1,2})?$/.test(t)) return null;
+  const n = Math.round(Number(t) * 10) / 10;
+  return n >= 30 && n <= 350 ? n : null;
+}
+
+function weightsOf(records) {
+  return Object.values(records)
+    .filter(r => r.type === 'weight' && !r.deleted && typeof r.value?.kg === 'number')
+    .map(r => ({ date: r.date, kg: r.value.kg, note: r.value.note || '', energy: r.value.energy || 0 }))
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+// Średnia wykładnicza zależna od czasu: działa przy ważeniu codziennym i cotygodniowym.
+function trend(ws, tau = 7) {
+  let v = null, prev = null;
+  return ws.map(w => {
+    if (v === null) v = w.kg;
+    else v += (1 - Math.exp(-(dayNum(w.date) - prev) / tau)) * (w.kg - v);
+    prev = dayNum(w.date);
+    return { date: w.date, kg: v };
+  });
+}
+
+// Tempo w kg/tydzień: prosta najmniejszych kwadratów z ostatnich 28 dni.
+function pace(ws, days = 28) {
+  if (ws.length < 3) return null;
+  const end = dayNum(ws.at(-1).date);
+  const p = ws.filter(w => end - dayNum(w.date) <= days);
+  if (p.length < 3 || end - dayNum(p[0].date) < 14) return null;
+  const x = p.map(w => dayNum(w.date)), y = p.map(w => w.kg);
+  const mx = x.reduce((a, b) => a + b) / x.length, my = y.reduce((a, b) => a + b) / y.length;
+  let n = 0, d = 0;
+  x.forEach((xi, i) => { n += (xi - mx) * (y[i] - my); d += (xi - mx) ** 2; });
+  return (n / d) * 7;
+}
+
+// Punkt odniesienia alarmu. Przy chudnięciu najniższa średnia z dwóch kolejnych
+// pomiarów (pojedynczy odwodniony dzień nie zaniża progu), przy utrzymaniu cel.
+function reference(ws, s) {
+  if (s.mode === 'keep') return s.goal;
+  const from = ws.filter(w => !s.stageDate || w.date >= s.stageDate);
+  if (!from.length) return null;
+  if (from.length === 1) return from[0].kg;
+  let m = Infinity;
+  for (let i = 1; i < from.length; i++) m = Math.min(m, (from[i].kg + from[i - 1].kg) / 2);
+  return m;
+}
+
+function alarm(ws, s) {
+  const ref = reference(ws, s);
+  if (ref === null || !ws.length) return { level: 'none' };
+  const limit = ref + s.alarmKg;
+  let i = ws.length;
+  while (i > 0 && ws[i - 1].kg >= limit - 1e-9) i--;
+  if (i === ws.length) return { level: 'ok', limit };
+  const since = ws[i].date, days = dayNum(ws.at(-1).date) - dayNum(since);
+  return { level: days >= s.alarmDays ? 'alarm' : 'watch', limit, since, days };
+}
+
+// Utrata szybsza niż 1% masy tygodniowo to sygnał, żeby zwolnić.
+function tooFast(ws) {
+  const p = pace(ws);
+  return p !== null && p < -0.01 * ws.at(-1).kg;
+}
+
+function progress(ws, s) {
+  if (!ws.length || s.mode === 'keep' || !(s.start > s.goal)) return null;
+  return Math.max(0, Math.min(1, (s.start - ws.at(-1).kg) / (s.start - s.goal)));
+}
+
+// Cel uznajemy po dwóch kolejnych pomiarach, nie po jednym szczęśliwym.
+const goalReached = (ws, s) => s.mode !== 'keep' && ws.length >= 2 && ws.slice(-2).every(w => w.kg <= s.goal);
+
+function requiredPace(kg, goal, today, date) {
+  const weeks = (dayNum(date) - dayNum(today)) / 7;
+  return weeks > 0 ? (kg - goal) / weeks : null;
+}
+
+function habit(records, date, name) {
+  const r = records[`check:${date}:${name}`];
+  return r && !r.deleted ? r.value.level : 0; // 0 nie, 1 minimum, 2 całość
+}
+function bikeWeek(records, date) {
+  const s = weekStart(date);
+  return [0, 1, 2, 3, 4, 5, 6].filter(i => habit(records, addDays(s, i), 'bike') > 0).length;
+}
+
+const valid = r => r && typeof r.id === 'string' && ['weight', 'check', 'shorts', 'settings', 'health'].includes(r.type)
+  && Number.isFinite(r.updated) && r.value !== null && typeof r.value === 'object'
+  && r.id !== '__proto__' && /^(\d{4}-\d{2}-\d{2})?$/.test(r.date ?? '');
+
+// Nowszy wpis wygrywa. Usunięcia też są wpisami, więc nie „odżywają”.
+function merge(local, incoming) {
+  const out = { ...local };
+  for (const r of incoming) {
+    if (!valid(r)) continue;
+    if (r.type === 'weight' && !(r.value.kg >= 30 && r.value.kg <= 350)) continue;
+    if (!out[r.id] || r.updated > out[r.id].updated) out[r.id] = r;
+  }
+  return out;
+}
+
+// Średnia dzienna kroków z 7 pełnych dni przed dzisiaj (dzisiejszy dzień jeszcze trwa).
+function stepsAvg(records, today) {
+  const v = [];
+  for (let i = 1; i <= 7; i++) {
+    const n = records[`health:${addDays(today, -i)}`]?.value.steps;
+    if (Number.isFinite(n)) v.push(n);
+  }
+  return v.length ? { avg: Math.round(v.reduce((a, b) => a + b) / v.length), days: v.length } : null;
+}
+
+// Dwa ostatnie pomiary z niską energią: możliwy znak, że jedzenia jest za mało.
+function lowEnergy(records) {
+  const w = Object.values(records).filter(r => r.type === 'weight' && !r.deleted)
+    .sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-2);
+  return w.length === 2 && w.every(r => r.value.energy === 1);
+}
+
+return{HABITS,iso,dayNum,addDays,weekday,weekStart,parseKg,weightsOf,trend,pace,reference,alarm,tooFast,progress,goalReached,requiredPace,habit,bikeWeek,merge,stepsAvg,lowEnergy}})();
+const {store}=(()=>{const{merge}=L;
+
+const KEY = 'rowno.records', DIRTY = 'rowno.dirty', SYNC = 'rowno.sync';
+const demo = new URLSearchParams(location.search).has('demo') || globalThis.ROWNO_DEMO === true;
+const read = (k, d) => { if (demo) return d; try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+
+const store = {
+  demo,
+  records: merge({}, Object.values(read(KEY, {}))),
+  dirty: new Set(read(DIRTY, [])),
+  sync: read(SYNC, null),
+  saveFailed: false,
+
+  save() {
+    if (demo) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(this.records));
+      localStorage.setItem(DIRTY, JSON.stringify([...this.dirty]));
+      this.saveFailed = false;
+    } catch { this.saveFailed = true; }
+  },
+  put(type, date, value, { id = `${type}:${date}`, deleted = false } = {}) {
+    // Zawsze nowszy od poprzedniej wersji, nawet gdy zegary urządzeń się różnią.
+    const updated = Math.max(Date.now(), (this.records[id]?.updated ?? 0) + 1);
+    this.records[id] = { id, type, date, value, updated, deleted };
+    this.dirty.add(id);
+    this.save();
+  },
+  absorb(list, { markDirty = false } = {}) {
+    const next = merge(this.records, list);
+    let n = 0;
+    for (const id in next) if (next[id] !== this.records[id]) { n++; if (markDirty) this.dirty.add(id); }
+    this.records = next;
+    this.save();
+    return n;
+  },
+  setSync(cfg) {
+    this.sync = cfg;
+    if (cfg) this.dirty = new Set(Object.keys(this.records));
+    if (!demo) cfg ? localStorage.setItem(SYNC, JSON.stringify(cfg)) : localStorage.removeItem(SYNC);
+    this.save();
+  },
+  wipe() {
+    this.records = {}; this.dirty = new Set(); this.sync = null;
+    if (!demo) [KEY, DIRTY, SYNC].forEach(k => localStorage.removeItem(k));
+  },
+};
+
+return{store}})();
+const {syncNow,syncSoon,status,exchange,makeCode,readCode,URL_RE}=(()=>{
+
+const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+
+const makeCode = ({ url, key }) => btoa(`${url}|${key}`);
+function readCode(code) {
+  try {
+    const [url, key] = atob(code.trim()).split('|');
+    return URL_RE.test(url) && /^[\w-]{20,}$/.test(key) ? { url, key } : null;
+  } catch { return null; }
+}
+
+async function exchange(cfg, records) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  try {
+    // text/plain: Apps Script nie obsługuje zapytań wstępnych CORS.
+    const res = await fetch(cfg.url, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key: cfg.key, records }), signal: ctl.signal,
+    });
+    const out = await res.json();
+    if (!out.ok) throw Object.assign(new Error(out.error || 'server'), { code: out.error });
+    if (!Array.isArray(out.records)) throw new Error('format');
+    return out.records;
+  } finally { clearTimeout(t); }
+}
+
+const status = { state: 'idle', error: null, last: null };
+let running = false, again = false, timer;
+
+async function syncNow(onChange) {
+  if (!store.sync || store.demo) return;
+  if (running) { again = true; return; }
+  running = true; status.state = 'busy'; onChange(0);
+  const cfg = store.sync;
+  let changed = 0;
+  try {
+    const sent = [...store.dirty].map(id => store.records[id]).filter(Boolean);
+    const got = await exchange(cfg, sent);
+    if (store.sync === cfg) {
+      // Wpis zmieniony w trakcie wysyłania zostaje w kolejce.
+      for (const r of sent) if (store.records[r.id]?.updated === r.updated) store.dirty.delete(r.id);
+      changed = store.absorb(got);
+      Object.assign(status, { state: 'ok', error: null, last: Date.now() });
+    }
+  } catch (e) {
+    Object.assign(status, { state: 'error', error: e.code === 'key' ? 'key' : navigator.onLine ? 'server' : 'offline' });
+  }
+  running = false;
+  onChange(changed);
+  if (again) { again = false; syncNow(onChange); }
+}
+function syncSoon(onChange) { clearTimeout(timer); timer = setTimeout(() => syncNow(onChange), 1200); }
+
+return{URL_RE,makeCode,readCode,exchange,status,syncNow,syncSoon}})();
+const {drawChart,kg,shortDate}=(()=>{const{dayNum,addDays}=L;
+
+const MON = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const kg = (n, d = 1) => n.toFixed(d).replace('.', ',').replace('-', '−');
+const shortDate = s => `${+s.slice(8)} ${MON[+s.slice(5, 7) - 1]}`;
+
+function step(span) { for (const s of [0.5, 1, 2, 5, 10, 20, 50]) if (span / s <= 5) return s; return 100; }
+
+function drawChart(el, { ws, tr, settings, days, today }) {
+  const from = days ? addDays(today, -days) : ws[0]?.date;
+  const idx = ws.map((_, i) => i).filter(i => ws[i].date >= from);
+  if (idx.length < 2) {
+    el.innerHTML = `<p class="empty">${ws.length < 2 ? 'Wykres pojawi się po drugim pomiarze.' : 'Za mało pomiarów w tym okresie. Wybierz dłuższy.'}</p>`;
+    return;
+  }
+  const W = Math.max(200, el.clientWidth), H = W < 520 ? 230 : 290;
+  const m = { l: 38, r: 14, t: 14, b: 26 };
+  const x0 = dayNum(ws[idx[0]].date), x1 = Math.max(dayNum(ws[idx.at(-1)].date), x0 + 7);
+  const keep = settings.mode === 'keep';
+  const vals = idx.flatMap(i => [ws[i].kg, tr[i].kg]).concat(settings.goal, keep ? [settings.goal - settings.alarmKg, settings.goal + settings.alarmKg] : []);
+  const lo = Math.min(...vals), hi = Math.max(...vals), st = step(hi - lo || 1);
+  const y0 = Math.floor((lo - st * 0.2) / st) * st, y1 = Math.ceil((hi + st * 0.2) / st) * st;
+  const X = d => m.l + (dayNum(d) - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b);
+  let s = '';
+  for (let v = y0; v <= y1 + 1e-9; v += st) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${st < 1 ? kg(v) : v}</text>`;
+  const n = Math.min(W < 520 ? 3 : 5, x1 - x0);
+  for (let i = 0; i <= n; i++) {
+    const d = addDays(ws[idx[0]].date, Math.round((x1 - x0) * i / n));
+    s += `<text class="tick" x="${X(d)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}">${shortDate(d)}</text>`;
+  }
+  if (keep) {
+    const a = Y(settings.goal + settings.alarmKg), b = Y(settings.goal - settings.alarmKg);
+    s += `<rect class="band" x="${m.l}" y="${a}" width="${W - m.l - m.r}" height="${b - a}"/>`;
+  }
+  const gy = Y(settings.goal);
+  s += `<line class="goal" x1="${m.l}" x2="${W - m.r}" y1="${gy}" y2="${gy}"/>`;
+  const label = keep
+    ? `<text class="goal-label" x="${m.l + 6}" y="${Y(settings.goal + settings.alarmKg) + 16}">Zakres ${kg(settings.goal - settings.alarmKg)}–${kg(settings.goal + settings.alarmKg)} kg</text>`
+    : `<text class="goal-label" x="${m.l + 4}" y="${gy - 6}">Cel ${kg(settings.goal)} kg</text>`;
+  s += `<path class="trend" d="${idx.map((i, k) => `${k ? 'L' : 'M'}${X(tr[i].date).toFixed(1)} ${Y(tr[i].kg).toFixed(1)}`).join('')}"/>`;
+  s += idx.map(i => `<circle class="dot" cx="${X(ws[i].date)}" cy="${Y(ws[i].kg)}" r="${idx.length > 60 ? 2.5 : 4}"/>`).join('');
+  s += label + `<g class="hover" hidden><line class="cross" y1="${m.t}" y2="${H - m.b}"/><circle class="hdot" r="6"/></g>`;
+  const a = ws[idx[0]], b = ws[idx.at(-1)];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" tabindex="0" aria-label="Wykres wagi od ${shortDate(a.date)} (${kg(a.kg)} kg) do ${shortDate(b.date)} (${kg(b.kg)} kg). Strzałki przechodzą po pomiarach. Pełna lista jest w historii.">${s}</svg><div class="tip" hidden></div>`;
+
+  const svg = el.firstChild, tip = el.lastChild, h = svg.querySelector('.hover');
+  let cur = idx.length - 1;
+  const show = k => {
+    cur = Math.max(0, Math.min(idx.length - 1, k));
+    const w = ws[idx[cur]], x = X(w.date);
+    h.removeAttribute('hidden');
+    h.firstChild.setAttribute('x1', x); h.firstChild.setAttribute('x2', x);
+    h.lastChild.setAttribute('cx', x); h.lastChild.setAttribute('cy', Y(w.kg));
+    tip.hidden = false;
+    tip.innerHTML = `<b>${kg(w.kg)} kg</b><span>${shortDate(w.date)} ${w.date.slice(0, 4)}</span><span>trend ${kg(tr[idx[cur]].kg)} kg</span>`;
+    const half = tip.offsetWidth / 2;
+    tip.style.left = `${Math.max(half, Math.min(W - half, x))}px`;
+    // Pod punktem, gdy nad nim brakuje miejsca.
+    const top = Y(w.kg) - tip.offsetHeight - 14;
+    tip.style.top = `${top < 0 ? Y(w.kg) + 14 : top}px`;
+  };
+  const hide = () => { h.setAttribute('hidden', ''); tip.hidden = true; };
+  const move = e => {
+    const px = e.clientX - svg.getBoundingClientRect().left;
+    let best = 0;
+    idx.forEach((i, k) => { if (Math.abs(X(ws[i].date) - px) < Math.abs(X(ws[idx[best]].date) - px)) best = k; });
+    show(best);
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+  svg.addEventListener('blur', hide);
+  svg.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') show(tip.hidden ? cur : cur - 1);
+    else if (e.key === 'ArrowRight') show(tip.hidden ? cur : cur + 1);
+    else if (e.key === 'Escape') hide();
+    else return;
+    e.preventDefault();
+  });
+}
+
+return{kg,shortDate,drawChart}})();
+
+
+
+
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const today = () => L.iso(new Date());
+const plural = (n, a, b, c) => (n === 1 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
+const dni = n => `${n} ${plural(n, 'dzień', 'dni', 'dni')}`;
+
+const DEFAULTS = {
+  mode: 'loss', start: null, goal: null, goalDate: '', stageDate: '', interval: 7, alarmKg: 3, alarmDays: 14, bike: 3, stepsGoal: null,
+  rules: 'Nie opuszczam dwa razy z rzędu.\nNie odrabiam głodówką ani podwójnym treningiem.\nJem w ciągu dnia, żeby nie nadrabiać w nocy.\nNa gorszy dzień robię wersję minimum.',
+};
+const SHORTS = ['Nie wchodzą', 'Wchodzą', 'Dopinają się', 'Wygodne'];
+const ENERGY = ['', 'Słaba', 'Średnia', 'Dobra'];
+const settings = () => ({ ...DEFAULTS, ...(store.records.settings?.value ?? {}) });
+const setSettings = v => store.put('settings', '', { ...settings(), ...v }, { id: 'settings' });
+
+const ui = { tab: 'today', day: 0, range: 90, more: false, choice: 'loss' };
+const app = $('#app'), dlg = $('#dlg');
+let formDirty = false, shownDay = today();
+
+// ---------- Dane przykładowe (?demo) ----------
+function seedDemo() {
+  const t = today(), add = (type, date, value, id = `${type}:${date}`) => { store.records[id] = { id, type, date, value, updated: 1, deleted: false }; };
+  const w = [104, 103.6, 103.9, 102.8, 102.5, 101.6, 102.1, 101.3, 100.4, 100.6, 99.7, 99.2, 99.5, 98.6];
+  w.forEach((v, i) => add('weight', L.addDays(t, -7 * (w.length - 1 - i) - 1), { kg: v, energy: i % 3 ? 3 : 2, note: { 6: 'Urodziny, słona kolacja', 10: 'Pierwszy pełny tydzień treningów' }[i] || '' }));
+  for (let i = 0; i < 14; i++) {
+    const d = L.addDays(t, -i);
+    if (i) add('health', d, { steps: 4300 + (i * 977) % 3100, minutes: 12 + (i * 7) % 30 });
+    L.HABITS.forEach((h, k) => {
+      const l = h === 'bike' ? [0, 0, 2, 0, 1, 0, 2][i % 7] : i === 0 ? (k ? 0 : 2) : [2, 2, 1, 2, 0, 2, 2][(i + k * 3) % 7];
+      if (l) add('check', d, { level: l }, `check:${d}:${h}`);
+    });
+  }
+  add('shorts', L.addDays(t, -12), { level: 1 });
+  add('settings', '', { ...DEFAULTS, start: 104, goal: 96, stageDate: L.addDays(t, -92), goalDate: L.addDays(t, 40), stepsGoal: 5500 }, 'settings');
+}
+
+// ---------- Elementy ----------
+const icon = {
+  today: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5.5h-5V20H4z"/></svg>',
+  progress: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v15h16M7.5 9.5l4 4 3-2.5 4.5 5"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>',
+};
+const seg = (act, items, cur, label) => `<div class="seg" role="group" aria-label="${label}">${items.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
+
+function chip() {
+  if (store.demo) return '';
+  if (store.saveFailed) return `<button class="chip error" data-act="tab" data-v="settings"><i></i>Brak miejsca, zapis nieudany</button>`;
+  if (!store.sync) return `<button class="chip" data-act="tab" data-v="settings"><i></i>Tylko to urządzenie</button>`;
+  const n = store.dirty.size;
+  const t = status.state === 'busy' ? 'Synchronizuję' : status.state === 'error'
+    ? { key: 'Zły klucz', offline: n ? `Offline, czeka: ${n}` : 'Offline', server: 'Błąd synchronizacji' }[status.error]
+    : n ? `Czeka: ${n}` : status.last ? 'Zsynchronizowano' : 'Połączono';
+  return `<button class="chip ${status.state}" data-act="sync" aria-label="${t}. Synchronizuj teraz"><i></i>${t}</button>`;
+}
+
+function habitText(name, date) {
+  const weekend = L.weekday(date) > 4;
+  if (name === 'meal') return weekend ? ['Posiłek w ciągu dnia', 'Minimum: coś małego przed obiadem'] : ['Posiłek w szkole', 'Minimum: jedna kanapka'];
+  if (name === 'dinner') return weekend ? ['Obiad o stałej porze', 'Minimum: cokolwiek ciepłego'] : ['Obiad zaraz po powrocie', 'Minimum: coś małego przed drzemką'];
+  const n = L.bikeWeek(store.records, date), g = settings().bike;
+  return ['Orbitrek', n >= g ? `${n} z ${g} w tym tygodniu, plan zrobiony` : `${n} z ${g} w tym tygodniu. Minimum: 10 minut`];
+}
+
+function alerts(ws, s) {
+  const a = L.alarm(ws, s), out = [];
+  const rules = s.rules.split('\n').map(x => x.trim()).filter(Boolean);
+  if (a.level === 'alarm') out.push(`<section class="note"><h2>⚠ Czas wrócić do planu</h2><p>Waga jest powyżej ${kg(a.limit)} kg od ${a.days === 1 ? "1 dnia" : dni(a.days)}. To sygnał, żeby zareagować teraz, a nie powód do głodówki.</p>${rules.length ? `<ul>${rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</section>`);
+  if (L.tooFast(ws)) out.push('<section class="note"><h2>⚠ Waga spada bardzo szybko</h2><p>To ponad 1% masy ciała tygodniowo. Możliwe, że jesz za mało. Zjedz więcej i omów tempo z lekarzem.</p></section>');
+  if (L.lowEnergy(store.records)) out.push('<section class="note"><h2>⚠ Drugi raz z rzędu słaba energia</h2><p>Nie zaciskaj zębów. Sprawdź, czy nie jesz za mało i czy się wysypiasz, a jeśli to nie mija, powiedz o tym lekarzowi.</p></section>');
+  if (L.goalReached(ws, s)) out.push(`<section class="note good"><h2>✓ Etap zrobiony: ${kg(s.goal)} kg</h2><p>Zanim ruszysz dalej, warto przez kilka tygodni utrzymać tę wagę.</p><div class="row"><button class="btn main" data-act="keep">Utrzymuję wagę</button><button class="btn" data-act="stage">Nowy etap</button></div></section>`);
+  return out.join('');
+}
+
+function hero(ws, s, t) {
+  const last = ws.at(-1);
+  if (!last) return `<section class="card hero"><h2>Brak pomiarów</h2><p class="sub">Dodaj pierwszy, najlepiej rano, przed śniadaniem.</p><button class="btn main wide" data-act="add">Dodaj pomiar</button></section>`;
+  const ago = L.dayNum(t) - L.dayNum(last.date), due = s.interval - ago, a = L.alarm(ws, s), p = L.progress(ws, s);
+  let say, bar = '';
+  if (s.mode === 'keep') {
+    const d = last.kg - s.goal;
+    say = a.level !== 'ok' ? 'Powyżej zakresu' : d <= -s.alarmKg ? 'Poniżej zakresu' : 'W zakresie';
+    bar = `<p class="sub">Zakres: ${kg(s.goal - s.alarmKg)}–${kg(s.goal + s.alarmKg)} kg</p>`;
+  } else {
+    const left = last.kg - s.goal;
+    say = left <= 0 ? 'Cel etapu osiągnięty' : `Zostało ${kg(left)} kg do końca etapu`;
+    if (p !== null) bar = `<div class="bar" role="progressbar" aria-label="Postęp etapu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p * 100)}"><i style="width:${p * 100}%"></i></div><div class="ends"><span>Start ${kg(s.start)}</span><span>Cel ${kg(s.goal)}${s.goalDate ? `, do ${shortDate(s.goalDate)}` : ''}</span></div>`;
+  }
+  const watch = a.level === 'watch' ? `<p class="sub mt">Powyżej progu ${kg(a.limit)} kg. Na razie tylko obserwuj, pojedynczy skok to najczęściej woda.</p>` : '';
+  const when = due > 0 ? `Następne ważenie za ${dni(due)}` : due === 0 ? 'Dziś dzień ważenia' : 'Czas na ważenie';
+  return `<section class="card hero"><p class="sub">${ago === 0 ? 'Dzisiaj' : ago === 1 ? 'Wczoraj' : shortDate(last.date)}</p><p class="big">${kg(last.kg)}<small>kg</small></p><p class="say">${say}</p>${bar}${watch}<button class="btn ${due <= 0 ? 'main' : ''} wide" data-act="add">Dodaj pomiar</button><p class="sub" style="text-align:center;margin-top:10px">${when}</p></section>`;
+}
+
+function habits(t) {
+  const date = L.addDays(t, -ui.day);
+  const rows = L.HABITS.map(h => {
+    const [title, sub] = habitText(h, date), l = L.habit(store.records, date, h);
+    const b = (v, cls, txt) => `<button class="${cls}" data-act="habit" data-h="${h}" data-d="${date}" data-v="${v}" aria-pressed="${l === v}" aria-label="${title}: ${v === 1 ? 'minimum' : 'zrobione'}">${txt}</button>`;
+    return `<div class="habit"><div><b>${title}</b><div class="sub">${sub}</div></div><div class="do">${b(1, 'min', 'Minimum')}${b(2, '', l === 2 ? '✓ Zrobione' : 'Zrobione')}</div></div>`;
+  }).join('');
+  const none = d => !['meal', 'dinner'].some(h => L.habit(store.records, d, h));
+  const had = L.HABITS.some(h => [2, 3, 4, 5].some(i => L.habit(store.records, L.addDays(t, -i), h)));
+  const back = ui.day === 0 && had && none(L.addDays(t, -1)) && none(t) ? '<p class="sub mt">Wczoraj puste? Nic nie odrabiasz. Dziś wystarczy wersja minimum.</p>' : '';
+  return `<section class="card"><div class="head"><h2>Plan dnia</h2>${seg('day', [[1, 'Wczoraj'], [0, 'Dziś']], ui.day, 'Dzień')}</div>${rows}${back}</section>`;
+}
+
+const lastShorts = () => Object.values(store.records).filter(r => r.type === 'shorts' && !r.deleted).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+function shorts() {
+  const l = lastShorts();
+  return `<section class="card"><h2>Test spodenek</h2><p class="sub">${l ? `Ostatnio: ${shortDate(l.date)}. Przymierz co 2–4 tygodnie.` : 'Przymierz i zaznacz, od czego zaczynasz.'}</p><div class="steps4" role="group" aria-label="Test spodenek">${SHORTS.map((n, i) => `<button data-act="shorts" data-v="${i}" class="${l && i <= l.value.level ? 'on' : ''}" aria-pressed="${l?.value.level === i}">${n}</button>`).join('')}</div></section>`;
+}
+
+function progressCol(ws, s, t) {
+  const p = L.pace(ws), st = L.stepsAvg(store.records, t), stats = [];
+  if (ws.length) {
+    if (s.mode === 'keep') {
+      const l = ws.filter(w => w.date >= (s.stageDate || '') && L.dayNum(t) - L.dayNum(w.date) <= 90);
+      stats.push([`${l.filter(w => Math.abs(w.kg - s.goal) < s.alarmKg).length} z ${l.length}`, 'pomiarów w zakresie']);
+    } else if (s.start) { const d = ws.at(-1).kg - s.start; stats.push([`${d > 0 ? '+' : ''}${kg(d)} kg`, 'od startu etapu']); }
+    stats.push([p === null ? '–' : `${p > 0.05 ? '+' : ''}${kg(Math.abs(p) < 0.05 ? 0 : p)} kg`, p === null ? 'tempo, po 3 pomiarach' : 'na tydzień, ostatnie 4 tyg.']);
+  }
+  if (st) stats.push([st.avg.toLocaleString('pl-PL', { useGrouping: 'always' }), `kroków dziennie${s.stepsGoal ? `, cel ${s.stepsGoal.toLocaleString('pl-PL', { useGrouping: 'always' })}` : ''}`]);
+  const days = [6, 5, 4, 3, 2, 1, 0].map(i => L.addDays(t, -i));
+  const week = `<div class="week"><span></span>${days.map(d => `<span class="d ${d === t ? 't' : ''}">${['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'][L.weekday(d)]}</span>`).join('')}${[['meal', 'Posiłek'], ['dinner', 'Obiad'], ['bike', 'Orbitrek']].map(([h, n]) => `<span>${n}</span>${days.map(d => { const l = L.habit(store.records, d, h); return `<span class="cell ${['', 'm', 'f'][l]}" role="img" aria-label="${shortDate(d)}: ${['brak', 'minimum', 'zrobione'][l]}">${['', '·', '✓'][l]}</span>`; }).join('')}`).join('')}</div>`;
+  const list = ws.map((w, i) => ({ ...w, diff: i ? w.kg - ws[i - 1].kg : null })).reverse();
+  const shown = ui.more ? list : list.slice(0, 6);
+  return `<section class="card"><div class="head"><h2>Waga</h2>${seg('range', [[30, '1 mies.'], [90, '3 mies.'], [365, 'Rok'], [0, 'Całość']], ui.range, 'Zakres wykresu')}</div>${stats.length ? `<div class="stats">${stats.map(([b, x]) => `<div class="stat"><b>${b}</b><span>${x}</span></div>`).join('')}</div>` : ''}<div class="chart"></div>${ws.length > 1 ? '<div class="legend"><span><i></i>Pomiar</span><span><i class="l"></i>Trend, ważniejszy od pojedynczych dni</span></div>' : ''}</section>
+  <section class="card"><div class="head"><h2>Ostatnie 7 dni</h2></div>${week}</section>
+  <section class="card"><div class="head"><h2>Historia</h2></div>${list.length ? `<ul class="hist">${shown.map(w => `<li><button data-act="edit" data-d="${w.date}" aria-label="Edytuj pomiar z ${shortDate(w.date)}, ${kg(w.kg)} kg"><span>${shortDate(w.date)} ${w.date.slice(0, 4)}</span><span class="diff">${w.diff === null ? '' : `${w.diff > 0 ? '+' : ''}${kg(w.diff)}`}</span><b>${kg(w.kg)} kg</b>${w.note || w.energy ? `<span class="n">${esc([w.energy ? `Energia: ${ENERGY[w.energy].toLowerCase()}` : '', w.note].filter(Boolean).join('. '))}</span>` : ''}</button></li>`).join('')}</ul>${list.length > 6 ? `<button class="btn wide mt" data-act="more">${ui.more ? 'Zwiń' : `Pokaż wszystkie (${list.length})`}</button>` : ''}` : '<p class="empty">Tu pojawią się Twoje pomiary.</p>'}</section>`;
+}
+
+const field = (name, label, val, hint = '', extra = 'inputmode="decimal"') => `<label class="f">${label}${hint ? `<span class="hint">${hint}</span>` : ''}<input class="in" name="${name}" value="${esc(val)}" autocomplete="off" ${extra}></label>`;
+const num = n => (n == null ? '' : String(n).replace('.', ','));
+
+function connectForm() {
+  return `<form data-form="connect"><label class="f">Kod połączenia z drugiego urządzenia<input class="in" name="code" autocomplete="off" autocapitalize="off" spellcheck="false"></label><details class="mt"><summary>To pierwsze urządzenie</summary>${field('url', 'Adres aplikacji internetowej', '', 'Kończy się na /exec', 'inputmode="url" autocapitalize="off" spellcheck="false"')}${field('key', 'Klucz', '', 'Z dziennika funkcji „przygotuj”', 'autocapitalize="off" spellcheck="false"')}</details><p class="err" role="alert"></p><button class="btn main wide mt">Połącz</button></form>`;
+}
+
+function settingsCol(s) {
+  const plan = `<form class="card" data-form="settings"><div class="head"><h2>Plan</h2></div>${seg('mode', [['loss', 'Chudnę'], ['keep', 'Utrzymuję wagę']], ui.mode ?? s.mode, 'Tryb')}
+  <div class="two">${field('goal', 'Cel (kg)', num(s.goal))}${field('start', 'Start etapu (kg)', num(s.start))}</div>
+  ${field('goalDate', 'Termin etapu', s.goalDate, 'Możesz zostawić puste', 'type="date"')}
+  <div class="two">${field('interval', 'Ważenie co (dni)', s.interval, '', 'inputmode="numeric"')}${field('bike', 'Orbitrek na tydzień', s.bike, '', 'inputmode="numeric"')}</div>
+  <div class="two">${field('alarmKg', 'Alarm od (+kg)', num(s.alarmKg))}${field('alarmDays', 'przez (dni)', s.alarmDays, '', 'inputmode="numeric"')}</div>
+  ${field('stepsGoal', 'Cel kroków dziennie', num(s.stepsGoal), 'Średnia z 7 dni, opcjonalnie', 'inputmode="numeric"')}
+  <label class="f">Moje zasady<span class="hint">Jedna w linii. Aplikacja pokaże je przy alarmie.</span><textarea class="in" name="rules" rows="5" maxlength="1500">${esc(s.rules)}</textarea></label>
+  <p class="err" role="alert"></p><button class="btn main wide mt">Zapisz plan</button></form>`;
+  const sync = `<section class="card"><div class="head"><h2>Synchronizacja</h2></div>${store.demo ? '<p class="sub">Wyłączona w podglądzie.</p>' : store.sync
+    ? `<p class="sub">Połączono z Twoim Arkuszem Google.${status.error === 'key' ? ' Klucz jest nieprawidłowy, połącz urządzenie ponownie.' : status.error === 'server' ? ' Ostatnia próba się nie udała. Dane są bezpieczne na urządzeniu i zostaną wysłane później.' : ''}</p><div class="row mt"><button class="btn main" data-act="sync">Synchronizuj</button><button class="btn" data-act="code">Kopiuj kod dla drugiego urządzenia</button><button class="btn" data-act="unlink">Odłącz</button></div><p class="sub mt">Kod daje pełny dostęp do pomiarów. Traktuj go jak hasło.</p>`
+    : `<p class="sub" style="margin-bottom:16px">Dane są teraz tylko na tym urządzeniu.</p>${connectForm()}`}</section>`;
+  const data = `<section class="card"><div class="head"><h2>Kopia danych</h2></div><p class="sub">Plik zawiera pomiary i plan, bez klucza synchronizacji.</p><div class="row mt"><button class="btn" data-act="export">Zapisz kopię</button><button class="btn" data-act="import">Wczytaj kopię</button></div><input type="file" id="file" accept=".json,application/json" hidden>${store.demo ? '' : '<button class="btn danger wide mt" data-act="wipe">Usuń dane z tego urządzenia</button>'}</section>`;
+  return `${plan}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${sync}${data}</div>`;
+}
+
+function startScreen() {
+  const ios = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const loss = ui.choice === 'loss';
+  return `<main class="start"><h1>Równo</h1><p>Raz w tygodniu waga, codziennie trzy proste rzeczy. Reszta to trend.</p>
+  ${ios && !installed ? '<div class="note"><h2>Najpierw dodaj ikonę</h2><p>W Safari wybierz Udostępnij, a potem „Do ekranu początkowego”, i otwórz aplikację z ikony. Dane wpisane tutaj tam się nie pojawią.</p></div>' : ''}
+  <form class="card" data-form="start">${seg('choice', [['loss', 'Chudnę'], ['keep', 'Utrzymuję wagę']], ui.choice, 'Tryb')}<div class="two">${field('kg', 'Waga dziś (kg)', '')}${field('goal', loss ? 'Cel etapu (kg)' : 'Waga do utrzymania (kg)', '')}</div>${loss ? field('goalDate', 'Termin etapu', '', 'Możesz zostawić puste', 'type="date"') : ''}<p class="err" role="alert"></p><button class="btn main wide mt">Zaczynam</button></form>
+  <details class="card"><summary>Mam już dane na innym urządzeniu</summary>${connectForm()}</details></main>`;
+}
+
+function render() {
+  const t = today(), s = settings();
+  if (t !== shownDay) { ui.day = 0; shownDay = t; }
+  if (!s.goal) { app.innerHTML = startScreen(); return; }
+  const ws = L.weightsOf(store.records), y = scrollY;
+  const focus = document.activeElement?.dataset?.act ? { ...document.activeElement.dataset } : null;
+  const title = { today: 'Dziś', progress: 'Postęp', settings: 'Ustawienia' };
+  const long = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  app.innerHTML = `<div class="shell" data-tab="${ui.tab}"><header class="top"><div><h1>${title[ui.tab]}</h1><div class="date">${long}</div></div><nav aria-label="Główna">${Object.keys(title).map(k => `<button class="${k === 'progress' ? 'np' : ''}" data-act="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${icon[k]}${title[k]}</button>`).join('')}</nav>${chip()}</header>
+  ${store.demo ? '<p class="banner">Podgląd z przykładowymi danymi. Zmiany nie są zapisywane.</p>' : ''}
+  <main class="cols">${ui.tab === 'settings' ? `<div class="col settings">${settingsCol(s)}</div>` : `<div class="col today">${alerts(ws, s)}${hero(ws, s, t)}${habits(t)}${shorts()}</div><div class="col progress">${progressCol(ws, s, t)}</div>`}</main></div>`;
+  formDirty = false;
+  chart();
+  scrollTo(0, y);
+  if (focus) [...app.querySelectorAll(`[data-act="${focus.act}"]`)].find(b => ['v', 'h', 'd'].every(k => b.dataset[k] === focus[k]))?.focus({ preventScroll: true });
+}
+function chart() {
+  const el = $('.chart');
+  if (!el || !el.clientWidth) return;
+  const ws = L.weightsOf(store.records);
+  drawChart(el, { ws, tr: L.trend(ws), settings: settings(), days: ui.range, today: today() });
+}
+
+// Odświeżenie po synchronizacji nie może skasować niezapisanego formularza.
+function refresh() {
+  const typing = document.activeElement?.matches?.('input,textarea');
+  if (formDirty || typing) { const c = $('.chip'); if (c) c.outerHTML = chip(); return; }
+  render();
+}
+const onSync = () => refresh();
+const changed = () => { render(); syncSoon(onSync); };
+
+let toastTimer;
+function toast(text, undo) {
+  const el = $('#toast');
+  el.innerHTML = `<div><span>${esc(text)}</span>${undo ? '<button>Cofnij</button>' : ''}</div>`;
+  if (undo) $('button', el).onclick = () => { el.innerHTML = ''; undo(); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.innerHTML = ''; }, undo ? 7000 : 3500);
+}
+
+// ---------- Okna ----------
+function weightDialog(date) {
+  const ws = L.weightsOf(store.records), cur = ws.find(w => w.date === date), base = cur ?? ws.at(-1);
+  let energy = cur?.energy ?? 0, confirmed = '';
+  dlg.innerHTML = `<form method="dialog" novalidate><h2>${cur ? 'Popraw pomiar' : 'Nowy pomiar'}</h2><div class="dial"><button type="button" data-n="-0.1" aria-label="Mniej o 0,1 kg">−</button><input name="kg" inputmode="decimal" autocomplete="off" aria-label="Waga w kilogramach" value="${base ? kg(base.kg) : ''}"><button type="button" data-n="0.1" aria-label="Więcej o 0,1 kg">+</button></div>
+  <p class="sub" style="margin-bottom:6px">Energia w ostatnich dniach</p><div class="seg" role="group" aria-label="Energia">${[1, 2, 3].map(i => `<button type="button" data-e="${i}" aria-pressed="${energy === i}">${ENERGY[i]}</button>`).join('')}</div>
+  <div class="mt"></div>${field('date', 'Data', date ?? today(), '', `type="date" max="${today()}"`)}${field('note', 'Notatka', cur?.note ?? '', 'Np. choroba, święta, słona kolacja', 'maxlength="200"')}
+  <p class="err" role="alert"></p><div class="row mt">${cur ? '<button type="button" class="btn danger" data-del>Usuń</button>' : '<button type="button" class="btn" data-close>Anuluj</button>'}<button class="btn main">Zapisz</button></div></form>`;
+  const f = $('form', dlg), err = $('.err', dlg);
+  dlg.onclick = e => {
+    const b = e.target.closest('button');
+    if (e.target === dlg || b?.dataset.close !== undefined) return dlg.close();
+    if (b?.dataset.n) { const v = L.parseKg(f.kg.value); if (v) f.kg.value = kg(Math.round((v + +b.dataset.n) * 10) / 10); }
+    if (b?.dataset.e) { energy = energy === +b.dataset.e ? 0 : +b.dataset.e; dlg.querySelectorAll('[data-e]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.e === energy)); }
+    if (b?.dataset.del !== undefined) {
+      const r = store.records[`weight:${date}`];
+      store.put('weight', date, r.value, { deleted: true });
+      dlg.close(); changed();
+      toast('Pomiar usunięty', () => { store.put('weight', date, r.value); changed(); });
+    }
+  };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const v = L.parseKg(f.kg.value), d = f.date.value;
+    if (!v) { err.textContent = 'Wpisz wagę w kilogramach, np. 98,4.'; return f.kg.focus(); }
+    if (!d || d > today()) { err.textContent = 'Wybierz datę, nie późniejszą niż dziś.'; return; }
+    const near = ws.filter(w => w.date !== d && w.date !== date).sort((a, b) => Math.abs(L.dayNum(a.date) - L.dayNum(d)) - Math.abs(L.dayNum(b.date) - L.dayNum(d)))[0];
+    const taken = d !== date && ws.find(w => w.date === d);
+    const stamp = `${v}|${d}`;
+    const doubt = taken ? `Z tego dnia jest już pomiar ${kg(taken.kg)} kg i zostanie zastąpiony.` : near && Math.abs(near.kg - v) > 5 ? `To o ${kg(Math.abs(near.kg - v))} kg inaczej niż ${shortDate(near.date)}.` : '';
+    if (doubt && confirmed !== stamp) { confirmed = stamp; err.textContent = `${doubt} Jeśli się zgadza, zapisz jeszcze raz.`; return; }
+    if (cur && d !== date) store.put('weight', date, store.records[`weight:${date}`].value, { deleted: true });
+    store.put('weight', d, { kg: v, note: f.note.value.trim(), energy });
+    dlg.close(); changed(); toast('Zapisano');
+  };
+  dlg.showModal();
+  f.kg.focus(); f.kg.select();
+}
+
+function stageDialog() {
+  const last = L.weightsOf(store.records).at(-1);
+  dlg.innerHTML = `<form method="dialog" novalidate><h2>Nowy etap</h2>${field('goal', 'Nowy cel (kg)', '', `Teraz: ${kg(last.kg)} kg. Mniejsze etapy łatwiej utrzymać.`)}${field('goalDate', 'Termin', '', 'Możesz zostawić puste', 'type="date"')}<p class="err" role="alert"></p><div class="row mt"><button type="button" class="btn" data-close>Anuluj</button><button class="btn main">Zaczynam etap</button></div></form>`;
+  const f = $('form', dlg);
+  dlg.onclick = e => { if (e.target === dlg || e.target.dataset.close !== undefined) dlg.close(); };
+  let warned = '';
+  f.onsubmit = e => {
+    e.preventDefault();
+    const g = L.parseKg(f.goal.value), m = checkGoal(last.kg, g, f.goalDate.value, warned);
+    if (m) { warned = m.stamp; $('.err', dlg).textContent = m.text; return; }
+    setSettings({ mode: 'loss', start: last.kg, goal: g, goalDate: f.goalDate.value, stageDate: last.date });
+    dlg.close(); changed();
+  };
+  dlg.showModal();
+}
+
+function checkGoal(from, goal, date, warned) {
+  if (!goal) return { text: 'Wpisz cel w kilogramach, np. 96.' };
+  if (goal >= from) return { text: 'Cel musi być niższy niż obecna waga. Jeśli chcesz ją zachować, wybierz „Utrzymuję wagę”.' };
+  if (date && date <= today()) return { text: 'Termin musi być w przyszłości.' };
+  const p = date && L.requiredPace(from, goal, today(), date), stamp = `${goal}|${date}`;
+  if (p > from * 0.01 && warned !== stamp) return { stamp, text: `To wymaga ${kg(p)} kg tygodniowo, czyli za szybko. Wybierz późniejszy termin albo zapisz jeszcze raz, jeśli lekarz zatwierdził takie tempo.` };
+  return null;
+}
+
+function ask(title, text, yes, fn) {
+  dlg.innerHTML = `<form method="dialog"><h2>${title}</h2><p>${text}</p><div class="row mt"><button class="btn" value="no">Anuluj</button><button class="btn danger" value="yes">${yes}</button></div></form>`;
+  dlg.onclick = null;
+  dlg.returnValue = '';
+  dlg.addEventListener('close', () => { if (dlg.returnValue === 'yes') fn(); }, { once: true });
+  dlg.showModal();
+}
+
+async function exportData() {
+  const name = `rowno-${today()}.json`;
+  const file = new File([JSON.stringify({ app: 'rowno', version: 1, records: Object.values(store.records) }, null, 1)], name, { type: 'application/json' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function importData(file) {
+  try {
+    const d = JSON.parse(await file.text());
+    if (d.app !== 'rowno' || !Array.isArray(d.records)) throw 0;
+    const n = store.absorb(d.records, { markDirty: true });
+    changed();
+    toast(n ? `Wczytano wpisy: ${n}` : 'Wszystko z tej kopii już tu jest');
+  } catch { toast('To nie jest kopia z tej aplikacji'); }
+}
+
+// ---------- Zdarzenia ----------
+const actions = {
+  tab: d => { const go = () => { ui.tab = d.v; ui.mode = undefined; formDirty = false; render(); scrollTo(0, 0); }; formDirty && d.v !== 'settings' ? ask('Porzucić zmiany?', 'Plan nie został zapisany.', 'Porzuć', go) : go(); },
+  day: d => { ui.day = +d.v; render(); },
+  range: d => { ui.range = +d.v; render(); },
+  more: () => { ui.more = !ui.more; render(); },
+  add: () => weightDialog(),
+  edit: d => weightDialog(d.d),
+  habit: d => { const cur = L.habit(store.records, d.d, d.h); store.put('check', d.d, { level: cur === +d.v ? 0 : +d.v }, { id: `check:${d.d}:${d.h}` }); changed(); },
+  shorts: d => {
+    const t = today(), prev = store.records[`shorts:${t}`];
+    store.put('shorts', t, { level: +d.v }); changed();
+    toast(`Zapisano: ${SHORTS[+d.v].toLowerCase()}`, () => { store.put('shorts', t, prev?.value ?? { level: 0 }, { deleted: !prev || prev.deleted }); changed(); });
+  },
+  mode: (d, b) => { ui.mode = d.v; formDirty = true; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); },
+  choice: d => { const f = $('[data-form=start]'), k = f.kg.value; ui.choice = d.v; render(); $('[data-form=start]').kg.value = k; },
+  keep: () => { const s = settings(); setSettings({ mode: 'keep', stageDate: today() }); changed(); toast('Tryb utrzymania włączony', () => { setSettings(s); changed(); }); },
+  stage: stageDialog,
+  sync: () => syncNow(onSync),
+  code: async () => {
+    const c = makeCode(store.sync);
+    try { await navigator.clipboard.writeText(c); toast('Kod skopiowany'); } catch { prompt('Skopiuj kod:', c); }
+  },
+  unlink: () => ask('Odłączyć synchronizację?', 'Dane zostaną na urządzeniu i w arkuszu, ale przestaną się wymieniać.', 'Odłącz', () => { store.setSync(null); render(); }),
+  export: exportData,
+  import: () => $('#file').click(),
+  wipe: () => ask('Usunąć dane z tego urządzenia?', store.sync && !store.dirty.size ? 'Kopia w Arkuszu Google zostanie.' : 'Nie wszystko jest w arkuszu. Najpierw zapisz kopię, bo tych danych nie da się odzyskać.', 'Usuń', () => { store.wipe(); ui.tab = 'today'; render(); }),
+};
+app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act](b.dataset, b); });
+app.addEventListener('input', e => { if (e.target.closest('form')) formDirty = true; });
+app.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) { importData(e.target.files[0]); e.target.value = ''; } });
+
+let startWarned = '';
+const forms = {
+  start(f, err) {
+    const w = L.parseKg(f.kg.value), keep = ui.choice === 'keep';
+    if (!w) return err('Wpisz dzisiejszą wagę, np. 98,4.');
+    const g = L.parseKg(f.goal.value), date = f.goalDate?.value ?? '';
+    if (keep && !g) return err('Wpisz wagę, którą chcesz utrzymać.');
+    const m = !keep && checkGoal(w, g, date, startWarned);
+    if (m) { startWarned = m.stamp; return err(m.text); }
+    store.put('weight', today(), { kg: w, note: '', energy: 0 });
+    setSettings({ mode: ui.choice, start: w, goal: g, goalDate: date, stageDate: today() });
+    navigator.storage?.persist?.();
+    changed();
+  },
+  settings(f, err) {
+    const g = L.parseKg(f.goal.value), st = L.parseKg(f.start.value), a = Number(f.alarmKg.value.replace(',', '.')), mode = ui.mode ?? settings().mode;
+    const int = (n, lo, hi) => { const v = Number(f[n].value); return Number.isInteger(v) && v >= lo && v <= hi ? v : null; };
+    const interval = int('interval', 1, 31), bike = int('bike', 1, 7), alarmDays = int('alarmDays', 1, 60);
+    const raw = f.stepsGoal.value.replace(/\s/g, ''), stepsGoal = raw ? Number(raw) : null;
+    if (!g) return err('Cel: wpisz wagę w kilogramach, np. 96.');
+    if (!st) return err('Start etapu: wpisz wagę w kilogramach.');
+    if (mode === 'loss' && g >= st) return err('Cel musi być niższy niż waga na starcie etapu.');
+    if (!interval) return err('Ważenie: podaj od 1 do 31 dni.');
+    if (!bike) return err('Orbitrek: podaj od 1 do 7 razy.');
+    if (!(a >= 0.5 && a <= 20)) return err('Alarm: podaj od 0,5 do 20 kg.');
+    if (!alarmDays) return err('Alarm: podaj od 1 do 60 dni.');
+    if (stepsGoal !== null && !(Number.isInteger(stepsGoal) && stepsGoal >= 500 && stepsGoal <= 50000)) return err('Kroki: podaj od 500 do 50 000 albo zostaw puste.');
+    setSettings({ mode, goal: g, start: st, goalDate: f.goalDate.value, interval, bike, alarmKg: a, alarmDays, stepsGoal, rules: f.rules.value.trim(), ...(mode !== settings().mode ? { stageDate: today() } : {}) });
+    ui.mode = undefined; changed(); toast('Plan zapisany');
+  },
+  async connect(f, err) {
+    const code = f.code.value.trim();
+    const cfg = code ? readCode(code) : { url: f.url.value.trim(), key: f.key.value.trim() };
+    if (!cfg) return err('Kod jest niepełny. Skopiuj go jeszcze raz w całości.');
+    if (!URL_RE.test(cfg.url)) return err('Adres powinien zaczynać się od https://script.google.com/macros/s/ i kończyć na /exec.');
+    if (!cfg.key) return err('Wpisz klucz.');
+    const b = $('button.main', f); b.disabled = true; b.textContent = 'Łączę…'; err('');
+    try {
+      const got = await exchange(cfg, []);
+      store.absorb(got); store.setSync(cfg);
+      formDirty = false; document.activeElement?.blur(); render(); syncNow(onSync); toast('Połączono');
+      if (!settings().goal) toast('Połączono, arkusz jest jeszcze pusty');
+    } catch (e) {
+      b.disabled = false; b.textContent = 'Połącz';
+      err(e.code === 'key' ? 'Klucz się nie zgadza.' : 'Nie udało się połączyć. Sprawdź internet, adres i czy dostęp do wdrożenia ma „Każdy”.');
+    }
+  },
+};
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, p = $('.err', f);
+  forms[f.dataset.form](f, t => { p.textContent = t; if (t) p.scrollIntoView({ block: 'nearest' }); });
+});
+
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(chart, 120); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (today() !== shownDay) refresh(); syncNow(onSync); } });
+addEventListener('online', () => syncNow(onSync));
+// Druga karta przeglądarki zapisała dane: wczytaj je, zamiast nadpisać swoimi.
+addEventListener('storage', e => {
+  if (e.key === 'rowno.records' && e.newValue) { store.records = L.merge(store.records, Object.values(JSON.parse(e.newValue))); refresh(); }
+  if (e.key === 'rowno.dirty' && e.newValue) JSON.parse(e.newValue).forEach(id => store.dirty.add(id));
+});
+
+if (store.demo) seedDemo();
+render();
+syncNow(onSync);
+
+if ('serviceWorker' in navigator && !store.demo && location.protocol !== 'file:') {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !dlg.open && !formDirty) location.reload(); });
+}
+})()</script>
+</body>
+</html>
