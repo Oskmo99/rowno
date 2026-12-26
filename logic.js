@@ -100,7 +100,7 @@ export function bikeWeek(records, date) {
   return [0, 1, 2, 3, 4, 5, 6].filter(i => done(habit(records, addDays(s, i), 'bike'))).length;
 }
 
-const valid = r => r && typeof r.id === 'string' && ['weight', 'check', 'shorts', 'settings', 'health'].includes(r.type)
+const valid = r => r && typeof r.id === 'string' && ['weight', 'check', 'shorts', 'settings', 'health', 'push'].includes(r.type)
   && Number.isFinite(r.updated) && r.value !== null && typeof r.value === 'object'
   && r.id !== '__proto__' && /^(\d{4}-\d{2}-\d{2})?$/.test(r.date ?? '');
 

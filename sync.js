@@ -16,22 +16,24 @@ export function readCode(code) {
   } catch { return null; }
 }
 
-export async function exchange(cfg, records) {
+export async function exchange(cfg, records, extra = {}) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
   try {
     // text/plain: Apps Script nie obsługuje zapytań wstępnych CORS.
     const res = await fetch(cfg.url, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ key: cfg.key, records }), signal: ctl.signal,
+      body: JSON.stringify({ key: cfg.key, records, ...extra }), signal: ctl.signal,
     });
     const out = await res.json();
     if (!out.ok) throw Object.assign(new Error(out.error || 'server'), { code: out.error });
+    if (extra.test) return out.sent ?? null;
     if (!Array.isArray(out.records)) throw new Error('format');
+    Object.assign(status, { script: out.v ?? 1, vapid: out.vapid ?? null });
     return out.records;
   } finally { clearTimeout(t); }
 }
 
-export const status = { state: 'idle', error: null, last: null };
+export const status = { state: 'idle', error: null, last: null, script: null, vapid: null };
 let running = false, again = false, timer;
 
 export async function syncNow(onChange) {

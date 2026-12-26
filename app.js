@@ -2,6 +2,7 @@ import * as L from './logic.js';
 import { store } from './store.js';
 import { syncNow, syncSoon, status, exchange, makeCode, readCode, cleanUrl, cleanKey, URL_RE } from './sync.js';
 import { drawChart, kg, shortDate } from './chart.js';
+import { pushSupported, pushOn, deviceId, enablePush, renewPush, disablePush, shareWithWorker } from './push.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -11,7 +12,7 @@ const dni = n => `${n} ${plural(n, 'dzień', 'dni', 'dni')}`;
 
 const DEFAULTS = {
   mode: 'loss', start: null, goal: null, goalDate: '', stageDate: '', interval: 7, alarmKg: 3, alarmDays: 14, bike: 3, stepsGoal: null,
-  habits: ['sleep', 'breakfast', 'meal', 'dinner', 'supper', 'bike'],
+  habits: ['sleep', 'breakfast', 'meal', 'dinner', 'supper', 'bike'], reminders: [],
   rules: 'Nie opuszczam dwa razy z rzędu.\nNie odrabiam głodówką ani podwójnym treningiem.\nJem w ciągu dnia, żeby nie nadrabiać w nocy.\nNa gorszy dzień robię wersję minimum.',
 };
 const SHORTS = ['Nie wchodzą', 'Wchodzą', 'Dopinają się', 'Wygodne'];
@@ -37,7 +38,7 @@ function seedDemo() {
     });
   }
   add('shorts', L.addDays(t, -12), { level: 1 });
-  add('settings', '', { ...DEFAULTS, start: 104, goal: 96, stageDate: L.addDays(t, -92), goalDate: L.addDays(t, 40), stepsGoal: 5500 }, 'settings');
+  add('settings', '', { ...DEFAULTS, start: 104, goal: 96, stageDate: L.addDays(t, -92), goalDate: L.addDays(t, 40), stepsGoal: 5500, reminders: [{ id: 'a', kind: 'bike', title: '', time: '17:00', days: [0, 2, 4], on: true }, { id: 'b', kind: 'weight', title: '', time: '07:30', days: [5], on: true }] }, 'settings');
 }
 
 // ---------- Elementy ----------
@@ -60,6 +61,13 @@ function chip() {
 }
 
 const SHORT = { sleep: 'Sen', breakfast: 'Śniadanie', meal: 'Posiłek', dinner: 'Obiad', supper: 'Kolacja', water: 'Woda', bike: 'Orbitrek' };
+const P = {
+  sleep: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', breakfast: '<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2.5M12 3v2.5"/>',
+  meal: '<path d="M12 8c-2-2-7-1.5-7 4 0 4 2.5 8 5 8 1 0 1.3-.5 2-.5s1 .5 2 .5c2.5 0 5-4 5-8 0-5.5-5-6-7-4zM12 8c0-2 1-4 3-4.5"/>', dinner: '<path d="M4 11h16a8 8 0 0 1-5 7.5V20H9v-1.5A8 8 0 0 1 4 11zM9 4c-1 1.2 1 2.3 0 3.5M14 4c-1 1.2 1 2.3 0 3.5"/>',
+  supper: '<path d="M7 3v7M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 10v11M17 21v-7h-2.5V7c0-2.5 1.5-4 2.5-4z"/>', water: '<path d="M12 3.5c3 3.5 6 6.7 6 10.2a6 6 0 0 1-12 0c0-3.5 3-6.7 6-10.2z"/>',
+  bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l3.5-7h5L18 16M9.5 9l3 7H6M14.5 9V6H17"/>', weight: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9.5a5.5 5.5 0 0 1 8 0l-2.5 2.5h-3z"/>', custom: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4"/>',
+};
+const badge = k => `<span class="badge b-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg></span>`;
 const shownHabits = () => L.HABITS.filter(h => settings().habits.includes(h));
 // [nazwa, podpowiedź, etykieta środkowej odpowiedzi]
 function habitText(name, date) {
@@ -71,7 +79,7 @@ function habitText(name, date) {
   return {
     sleep: ['Sen', 'Ok. 7 godzin', 'Mało'],
     breakfast: ['Śniadanie', 'Może być małe', 'Mało'],
-    meal: weekend ? ['Drugie śniadanie', 'Choćby kanapka', 'Mało'] : ['Posiłek w szkole', 'Choćby kanapka', 'Mało'],
+    meal: weekend ? ['Drugi posiłek', 'Choćby kanapka', 'Mało'] : ['Posiłek w szkole', 'Choćby kanapka', 'Mało'],
     dinner: ['Obiad', weekend ? 'O stałej porze' : 'Zaraz po powrocie', 'Mało'],
     supper: ['Kolacja', 'Nie za późno', 'Mało'],
     water: ['Woda', 'Zamiast słodkich napojów', 'Mało'],
@@ -104,7 +112,7 @@ function hero(ws, s, t) {
   }
   const watch = a.level === 'watch' ? `<p class="sub mt">Powyżej progu ${kg(a.limit)} kg. Na razie tylko obserwuj, pojedynczy skok to najczęściej woda.</p>` : '';
   const when = due > 0 ? `Następne ważenie za ${dni(due)}` : due === 0 ? 'Dziś dzień ważenia' : 'Czas na ważenie';
-  return `<section class="card hero"><p class="sub">${ago === 0 ? 'Dzisiaj' : ago === 1 ? 'Wczoraj' : shortDate(last.date)}</p><p class="big">${kg(last.kg)}<small>kg</small></p><p class="say">${say}</p>${bar}${watch}<button class="btn ${due <= 0 ? 'main' : ''} wide" data-act="add">Dodaj pomiar</button><p class="sub" style="text-align:center;margin-top:10px">${when}</p></section>`;
+  return `<section class="card hero"><p class="sub">${ago === 0 ? 'Dzisiaj' : ago === 1 ? 'Wczoraj' : shortDate(last.date)}</p><p class="big">${kg(last.kg)}<small>kg</small></p><p class="say">${say}</p>${bar}${watch}<button class="btn hero-btn wide" data-act="add">Dodaj pomiar</button><p class="sub" style="text-align:center;margin-top:10px">${when}</p></section>`;
 }
 
 function habits(t) {
@@ -112,12 +120,14 @@ function habits(t) {
   const rows = list.map(h => {
     const [title, sub, mid] = habitText(h, date), l = L.habit(store.records, date, h);
     const b = (v, cls, txt) => `<button class="${cls}" data-act="habit" data-h="${h}" data-d="${date}" data-v="${v}" aria-pressed="${l === v}" aria-label="${title}: ${txt.toLowerCase()}">${txt}</button>`;
-    return `<div class="habit"><div><b>${title}</b><div class="sub">${sub}</div></div><div class="do">${b(3, 'no', 'Nie')}${b(1, 'min', mid)}${b(2, '', 'Tak')}</div></div>`;
+    const at = settings().reminders.filter(r => r.on && r.kind === h && r.days.includes(L.weekday(date))).map(r => r.time).sort()[0];
+    return `<div class="habit">${badge(h)}<div><b>${title}</b><div class="sub">${at ? `O ${at}${h === 'bike' ? `, ${sub.replace(' w tygodniu', '')}` : ''}` : sub}</div></div><div class="do">${b(3, 'no', 'Nie')}${b(1, 'min', mid)}${b(2, '', 'Tak')}</div></div>`;
   }).join('');
+  const marked = list.filter(h => L.habit(store.records, date, h)).length;
   const none = d => !list.some(h => L.done(L.habit(store.records, d, h)));
   const had = [2, 3, 4, 5].some(i => !none(L.addDays(t, -i)));
   const back = ui.day === 0 && had && none(L.addDays(t, -1)) && none(t) ? '<p class="sub mt">Wczoraj puste? Nic nie odrabiasz. Dziś wystarczy „Mało”.</p>' : '';
-  return `<section class="card"><div class="head"><h2>Plan dnia</h2>${seg('day', [[1, 'Wczoraj'], [0, 'Dziś']], ui.day, 'Dzień')}</div>${rows}${back}</section>`;
+  return `<section class="card"><div class="head"><div><h2>Plan dnia</h2><p class="sub">${marked === list.length ? 'Wszystko zaznaczone' : `Zaznaczone ${marked} z ${list.length}`}</p></div>${seg('day', [[1, 'Wczoraj'], [0, 'Dziś']], ui.day, 'Dzień')}</div>${rows}${back}</section>`;
 }
 
 const lastShorts = () => Object.values(store.records).filter(r => r.type === 'shorts' && !r.deleted).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
@@ -132,15 +142,15 @@ function progressCol(ws, s, t) {
     if (s.mode === 'keep') {
       const l = ws.filter(w => w.date >= (s.stageDate || '') && L.dayNum(t) - L.dayNum(w.date) <= 90);
       stats.push([`${l.filter(w => Math.abs(w.kg - s.goal) < s.alarmKg).length} z ${l.length}`, 'pomiarów w zakresie']);
-    } else if (s.start) { const d = ws.at(-1).kg - s.start; stats.push([`${d > 0 ? '+' : ''}${kg(d)} kg`, 'od startu etapu']); }
-    stats.push([p === null ? '–' : `${p > 0.05 ? '+' : ''}${kg(Math.abs(p) < 0.05 ? 0 : p)} kg`, p === null ? 'tempo, po 3 pomiarach' : 'na tydzień, ostatnie 4 tyg.']);
+    } else if (s.start) { const d = ws.at(-1).kg - s.start; stats.push([`${d > 0 ? '+' : ''}${kg(d)} kg`, 'od startu']); }
+    stats.push([p === null ? '–' : `${p > 0.05 ? '+' : ''}${kg(Math.abs(p) < 0.05 ? 0 : p)} kg`, p === null ? 'tempo po 3 pomiarach' : 'na tydzień']);
   }
-  if (st) stats.push([st.avg.toLocaleString('pl-PL', { useGrouping: 'always' }), `kroków dziennie${s.stepsGoal ? `, cel ${s.stepsGoal.toLocaleString('pl-PL', { useGrouping: 'always' })}` : ''}`]);
+  if (st) stats.push([st.avg.toLocaleString('pl-PL', { useGrouping: 'always' }), 'kroków dziennie']);
   const days = [6, 5, 4, 3, 2, 1, 0].map(i => L.addDays(t, -i));
   const week = `<div class="week"><span></span>${days.map(d => `<span class="d ${d === t ? 't' : ''}">${['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'][L.weekday(d)]}</span>`).join('')}${shownHabits().map(h => `<span>${SHORT[h]}</span>${days.map(d => { const l = L.habit(store.records, d, h); return `<span class="cell ${['', 'm', 'f', 'x'][l]}" role="img" aria-label="${shortDate(d)}: ${['nie zaznaczono', 'mało', 'tak', 'nie'][l]}">${['', '·', '✓', '–'][l]}</span>`; }).join('')}`).join('')}</div>`;
   const list = ws.map((w, i) => ({ ...w, diff: i ? w.kg - ws[i - 1].kg : null })).reverse();
   const shown = ui.more ? list : list.slice(0, 6);
-  return `<section class="card"><div class="head"><h2>Waga</h2>${seg('range', [[30, '1 mies.'], [90, '3 mies.'], [365, 'Rok'], [0, 'Całość']], ui.range, 'Zakres wykresu')}</div>${stats.length ? `<div class="stats">${stats.map(([b, x]) => `<div class="stat"><b>${b}</b><span>${x}</span></div>`).join('')}</div>` : ''}<div class="chart"></div>${ws.length > 1 ? '<div class="legend"><span><i></i>Pomiar</span><span><i class="l"></i>Trend, ważniejszy od pojedynczych dni</span></div>' : ''}</section>
+  return `<section class="card"><div class="head"><h2>Waga</h2>${seg('range', [[30, '1 mies.'], [90, '3 mies.'], [365, 'Rok'], [0, 'Całość']], ui.range, 'Zakres wykresu')}</div>${stats.length ? `<div class="stats">${stats.map(([b, x]) => `<div class="stat"><b>${b}</b><span>${x}</span></div>`).join('')}</div>` : ''}<div class="chart"></div>${ws.length > 1 ? '<div class="legend"><span><i></i>Pomiar</span><span><i class="l"></i>Trend</span></div>' : ''}</section>
   <section class="card"><div class="head"><h2>Ostatnie 7 dni</h2></div>${week}</section>
   <section class="card"><div class="head"><h2>Historia</h2></div>${list.length ? `<ul class="hist">${shown.map(w => `<li><button data-act="edit" data-d="${w.date}" aria-label="Edytuj pomiar z ${shortDate(w.date)}, ${kg(w.kg)} kg"><span>${shortDate(w.date)} ${w.date.slice(0, 4)}</span><span class="diff">${w.diff === null ? '' : `${w.diff > 0 ? '+' : ''}${kg(w.diff)}`}</span><b>${kg(w.kg)} kg</b>${w.note || w.energy ? `<span class="n">${esc([w.energy ? `Energia: ${ENERGY[w.energy].toLowerCase()}` : '', w.note].filter(Boolean).join('. '))}</span>` : ''}</button></li>`).join('')}</ul>${list.length > 6 ? `<button class="btn wide mt" data-act="more">${ui.more ? 'Zwiń' : `Pokaż wszystkie (${list.length})`}</button>` : ''}` : '<p class="empty">Tu pojawią się Twoje pomiary.</p>'}</section>`;
 }
@@ -166,7 +176,63 @@ function settingsCol(s) {
     ? `<p class="sub">Połączono z Twoim Arkuszem Google.${status.error === 'key' ? ' Klucz jest nieprawidłowy, połącz urządzenie ponownie.' : status.error === 'server' ? ' Ostatnia próba się nie udała. Dane są bezpieczne na urządzeniu i zostaną wysłane później.' : ''}</p><div class="row mt"><button class="btn main" data-act="sync">Synchronizuj</button><button class="btn" data-act="code">Kopiuj kod dla drugiego urządzenia</button><button class="btn" data-act="unlink">Odłącz</button></div><p class="sub mt">Kod daje pełny dostęp do pomiarów. Traktuj go jak hasło.</p>`
     : `<p class="sub" style="margin-bottom:16px">Dane są teraz tylko na tym urządzeniu.</p>${connectForm()}`}</section>`;
   const data = `<section class="card"><div class="head"><h2>Kopia danych</h2></div><p class="sub">Plik zawiera pomiary i plan, bez klucza synchronizacji.</p><div class="row mt"><button class="btn" data-act="export">Zapisz kopię</button><button class="btn" data-act="import">Wczytaj kopię</button></div><input type="file" id="file" accept=".json,application/json" hidden>${store.demo ? '' : '<button class="btn danger wide mt" data-act="wipe">Usuń dane z tego urządzenia</button>'}</section>`;
-  return `${plan}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${sync}${data}</div>`;
+  return `${plan}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${reminderCard()}${sync}${data}</div>`;
+}
+
+const KINDS = { bike: ['Orbitrek', 'Na gorszy dzień wystarczy 10 minut.'], weight: ['Ważenie', 'Rano, przed śniadaniem.'], breakfast: ['Śniadanie', 'Może być małe.'], meal: ['Posiłek w szkole', 'Choćby kanapka.'], dinner: ['Obiad', 'Zjedz, zanim położysz się spać.'], supper: ['Kolacja', 'Żeby nie nadrabiać w nocy.'], water: ['Woda', 'Szklanka wystarczy.'], sleep: ['Pora spać', 'Jutro będzie łatwiej.'], custom: ['Własne', ''] };
+const DAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
+const remTitle = r => (r.kind === 'custom' ? r.title : KINDS[r.kind][0]);
+const daysText = d => (d.length === 7 ? 'codziennie' : d.join() === '0,1,2,3,4' ? 'pn–pt' : d.join() === '5,6' ? 'weekend' : d.map(x => DAYS[x]).join(', '));
+const SCRIPT = 'https://github.com/Oskmo99/rowno/blob/main/apps-script/Kod.gs';
+let pushMsg = '';
+
+function pushState() {
+  const need = t => `<p class="sub mt">${t}</p>`;
+  if (store.demo) return need('W podglądzie powiadomienia są wyłączone.');
+  if (!pushSupported()) return need(/iPhone|iPad/.test(navigator.userAgent) ? 'Powiadomienia działają tylko w aplikacji otwartej z ikony na ekranie początkowym.' : 'Ta przeglądarka nie obsługuje powiadomień. Użyj Edge lub Chrome.');
+  if (!store.sync) return need('Powiadomienia wysyła Twój skrypt Google, więc najpierw włącz synchronizację.');
+  if (status.script === null) return need('Sprawdzam połączenie ze skryptem…');
+  if (status.script < 2 || !status.vapid) return `<div class="note mt"><h2>Zaktualizuj skrypt Google</h2><ol><li>Skopiuj <a href="${SCRIPT}" target="_blank" rel="noopener">nowy kod</a> i podmień nim cały stary w Apps Script.</li><li>Zapisz i uruchom <b>przygotuj</b>, zatwierdź dostęp.</li><li>Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: <b>Nowa wersja</b> → Wdróż.</li></ol><div class="row"><button class="btn" data-act="sync">Sprawdź ponownie</button></div></div>`;
+  if (Notification.permission === 'denied') return need('Powiadomienia są zablokowane w ustawieniach systemu. Odblokuj je dla „Równo” i wróć tutaj.');
+  return pushOn() ? `<div class="row mt"><button class="btn" data-act="pushTest">Wyślij próbne</button><button class="btn" data-act="pushOff">Wyłącz na tym urządzeniu</button></div>${pushMsg ? need(pushMsg) : ''}` : `<button class="btn main wide mt" data-act="pushOn">Włącz powiadomienia tutaj</button>${pushMsg ? need(pushMsg) : need('Każde urządzenie włączasz osobno.')}`;
+}
+function reminderCard() {
+  const list = [...settings().reminders].sort((a, b) => (a.time < b.time ? -1 : 1));
+  return `<section class="card" id="reminders"><div class="head"><div><h2>Przypomnienia</h2><p class="sub">Przychodzą do 5 minut po ustawionej porze. Gdy rzecz jest już zaznaczona, nie przychodzą.</p></div></div>${list.map(r => `<div class="rem">${badge(r.kind)}<button class="rem-main" data-act="remEdit" data-id="${esc(r.id)}"><b>${esc(remTitle(r))}</b><span class="sub">${r.time}, ${daysText(r.days)}</span></button><button class="switch" role="switch" aria-checked="${r.on}" aria-label="${esc(remTitle(r))}, ${r.time}" data-act="remToggle" data-id="${esc(r.id)}"><i></i></button></div>`).join('')}<button class="btn wide mt" data-act="remAdd">Dodaj przypomnienie</button>${pushState()}</section>`;
+}
+// Tylko ta karta, żeby nie skasować niezapisanego planu obok.
+const drawReminders = () => { const el = $('#reminders'); if (el) el.outerHTML = reminderCard(); };
+const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+function saveReminders(list) { setSettings({ reminders: list, tz: tz() }); tellWorker(); drawReminders(); syncSoon(onSync); }
+const tellWorker = (test = 0) => shareWithWorker({ test, reminders: settings().reminders.map(r => ({ on: r.on, time: r.time, days: r.days, title: remTitle(r), body: KINDS[r.kind][1] || 'Przypomnienie z Równo.' })) });
+
+function reminderDialog(id) {
+  const all = settings().reminders, cur = all.find(r => r.id === id);
+  let kind = cur?.kind ?? 'bike', days = new Set(cur?.days ?? [0, 2, 4]);
+  dlg.innerHTML = `<form method="dialog" novalidate><h2>${cur ? 'Zmień przypomnienie' : 'Nowe przypomnienie'}</h2><div class="kinds" role="group" aria-label="O czym przypomnieć">${Object.entries(KINDS).map(([k, [t]]) => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${badge(k)}${t}</button>`).join('')}</div>
+  <div class="own" ${kind === 'custom' ? '' : 'hidden'}>${field('title', 'Treść', cur?.title ?? '', '', 'maxlength="60"')}</div>${field('time', 'Godzina', cur?.time ?? '17:00', '', 'type="time" required')}
+  <p class="lbl">Dni</p><div class="days" role="group" aria-label="Dni">${DAYS.map((d, i) => `<button type="button" data-day="${i}" aria-pressed="${days.has(i)}">${d}</button>`).join('')}</div>
+  <p class="err" role="alert"></p><div class="row mt">${cur ? '<button type="button" class="btn danger" data-del>Usuń</button>' : '<button type="button" class="btn" data-close>Anuluj</button>'}<button class="btn main">Zapisz</button></div></form>`;
+  const f = $('form', dlg), err = $('.err', dlg);
+  dlg.onclick = e => {
+    const b = e.target.closest('button');
+    if (e.target === dlg || b?.dataset.close !== undefined) return dlg.close();
+    if (b?.dataset.k) { kind = b.dataset.k; dlg.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('.own', dlg).hidden = kind !== 'custom'; }
+    if (b?.dataset.day) { const d = +b.dataset.day; days.has(d) ? days.delete(d) : days.add(d); b.setAttribute('aria-pressed', days.has(d)); }
+    if (b?.dataset.del !== undefined) { dlg.close(); saveReminders(all.filter(r => r !== cur)); toast('Przypomnienie usunięte', () => saveReminders([...settings().reminders, cur])); }
+  };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const title = f.title.value.trim();
+    if (kind === 'custom' && !title) { err.textContent = 'Wpisz, o czym przypomnieć.'; return f.title.focus(); }
+    if (!/^\d{2}:\d{2}$/.test(f.time.value)) { err.textContent = 'Wybierz godzinę.'; return; }
+    if (!days.size) { err.textContent = 'Wybierz przynajmniej jeden dzień.'; return; }
+    if (!cur && all.length >= 15) { err.textContent = 'To już 15 przypomnień. Usuń któreś, żeby dodać nowe.'; return; }
+    const r = { id: cur?.id ?? Date.now().toString(36), kind, title, time: f.time.value, days: [...days].sort(), on: true };
+    dlg.close(); saveReminders([...settings().reminders.filter(x => x.id !== r.id), r]);
+    toast(store.demo || pushOn() ? 'Zapisano' : 'Zapisano. Włącz jeszcze powiadomienia poniżej');
+  };
+  dlg.showModal();
 }
 
 function startScreen() {
@@ -209,7 +275,10 @@ function refresh() {
   if (formDirty || typing) { const c = $('.chip'); if (c) c.outerHTML = chip(); return; }
   render();
 }
-const onSync = () => refresh();
+const onSync = () => {
+  refresh(); drawReminders(); tellWorker();
+  if (status.state === 'ok') renewPush(status.vapid).then(n => n && syncSoon(onSync));
+};
 const changed = () => { render(); syncSoon(onSync); };
 
 let toastTimer;
@@ -295,7 +364,7 @@ function ask(title, text, yes, fn) {
 
 async function exportData() {
   const name = `rowno-${today()}.json`;
-  const file = new File([JSON.stringify({ app: 'rowno', version: 1, records: Object.values(store.records) }, null, 1)], name, { type: 'application/json' });
+  const file = new File([JSON.stringify({ app: 'rowno', version: 1, records: Object.values(store.records).filter(r => r.type !== 'push') }, null, 1)], name, { type: 'application/json' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -336,10 +405,29 @@ const actions = {
     const c = makeCode(store.sync);
     try { await navigator.clipboard.writeText(c); toast('Kod skopiowany'); } catch { prompt('Skopiuj kod:', c); }
   },
-  unlink: () => ask('Odłączyć synchronizację?', 'Dane zostaną na urządzeniu i w arkuszu, ale przestaną się wymieniać.', 'Odłącz', () => { store.setSync(null); render(); }),
+  unlink: () => ask('Odłączyć synchronizację?', 'Dane zostaną na urządzeniu i w arkuszu, ale przestaną się wymieniać.', 'Odłącz', async () => { if (pushOn()) { await disablePush(); await syncNow(onSync); } store.setSync(null); render(); }),
+  remAdd: () => reminderDialog(),
+  remEdit: d => reminderDialog(d.id),
+  remToggle: d => saveReminders(settings().reminders.map(r => (r.id === d.id ? { ...r, on: !r.on } : r))),
+  pushOn: async () => {
+    pushMsg = '';
+    try { await enablePush(status.vapid); await tellWorker(); toast('Powiadomienia włączone'); syncNow(onSync); } catch (e) { pushMsg = e.code === 'denied' ? 'Bez zgody systemu powiadomienia nie przyjdą.' : 'Nie udało się włączyć. Zamknij aplikację, otwórz ponownie i spróbuj jeszcze raz.'; }
+    drawReminders();
+  },
+  pushOff: async () => { pushMsg = ''; await disablePush(); drawReminders(); syncNow(onSync); },
+  pushTest: async () => {
+    pushMsg = 'Wysyłam…'; drawReminders();
+    await tellWorker(Date.now());
+    try {
+      const got = await exchange(store.sync, [...store.dirty].map(id => store.records[id]).filter(r => r?.type === 'push'), { test: true });
+      const me = got?.find(x => x.id === deviceId());
+      pushMsg = me && me.code >= 200 && me.code < 300 ? 'Wysłane. Powinno pojawić się w ciągu minuty.' : `Serwer powiadomień odrzucił wysyłkę (kod ${me?.code ?? 'brak'}). Wyłącz powiadomienia i włącz je ponownie.`;
+    } catch { pushMsg = 'Skrypt nie odpowiedział. Sprawdź internet i spróbuj ponownie.'; }
+    drawReminders();
+  },
   export: exportData,
   import: () => $('#file').click(),
-  wipe: () => ask('Usunąć dane z tego urządzenia?', store.sync && !store.dirty.size ? 'Kopia w Arkuszu Google zostanie.' : 'Nie wszystko jest w arkuszu. Najpierw zapisz kopię, bo tych danych nie da się odzyskać.', 'Usuń', () => { store.wipe(); ui.tab = 'today'; render(); }),
+  wipe: () => ask('Usunąć dane z tego urządzenia?', store.sync && !store.dirty.size ? 'Kopia w Arkuszu Google zostanie.' : 'Nie wszystko jest w arkuszu. Najpierw zapisz kopię, bo tych danych nie da się odzyskać.', 'Usuń', async () => { if (pushOn()) { await disablePush(); await syncNow(onSync); } store.wipe(); ui.tab = 'today'; render(); }),
 };
 app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act](b.dataset, b); });
 app.addEventListener('input', e => { if (e.target.closest('form')) formDirty = true; });

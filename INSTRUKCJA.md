@@ -49,10 +49,16 @@ W aplikacji Skróty utwórz skrót:
 Uruchom go raz ręcznie. Odpowiedź powinna brzmieć `{"ok":true}`, a liczba kroków zgadzać się z aplikacją Zdrowie. Jeśli jest wyraźnie za duża, kroki z zegarka i telefonu się dublują: dodaj filtr *Źródło = Apple Watch*.
 Potem **Automatyzacja → Pora dnia**, codziennie, *Uruchom natychmiast*, o porze, gdy telefon jest odblokowany.
 
+## 6. Przypomnienia
+
+1. W „Równo”: **Ustawienia → Przypomnienia → Dodaj przypomnienie**.
+2. Na każdym urządzeniu osobno: **Włącz powiadomienia tutaj**, a potem **Wyślij próbne**. Na iPhonie działa to tylko w aplikacji otwartej z ikony.
+
+Skrypt sprawdza plan co 5 minut, więc przypomnienie może przyjść do kilku minut później. To nie zastępuje budzika, np. do wstawania albo leków.
+
 ## Warto wiedzieć
 
-- **Przypomnienie o ważeniu** ustaw w aplikacji Przypomnienia, powtarzane co tydzień.
 - **Karty „Dane” w arkuszu nie edytuj.** „Pomiary” to podgląd nadpisywany przez aplikację. Poprawki rób w aplikacji.
 - **Klucz wyciekł?** Uruchom w skrypcie `nowyKlucz` i połącz urządzenia ponownie. Zaktualizuj też skrót.
-- **Aktualizacja strony:** podmień pliki i zmień numer `VERSION` w `sw.js`. **Aktualizacja skryptu:** *Wdróż → Zarządzaj wdrożeniami → Edytuj → Nowa wersja*, wtedy adres zostaje ten sam.
+- **Aktualizacja strony:** podmień pliki i zmień numer `VERSION` w `sw.js`. **Aktualizacja skryptu:** podmień kod, uruchom **przygotuj**, potem *Wdróż → Zarządzaj wdrożeniami → ołówek → Nowa wersja → Wdróż*, wtedy adres zostaje ten sam.
 - Aplikacja nie jest wyrobem medycznym i nie zastępuje lekarza.

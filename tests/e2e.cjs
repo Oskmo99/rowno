@@ -12,7 +12,10 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
   const cards = async (p, n) => { const bad = await p.evaluate(() => [...document.querySelectorAll('.card')].filter(c => c.offsetWidth).flatMap(c => { const r = c.getBoundingClientRect().right - 8; return [...c.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > r).map(e => e.className.baseVal ?? e.className); })); assert.deepEqual(bad, [], n + ' wystaje z karty'); };
   const base = 'http://localhost:8123/'; const phone = devices['iPhone 15'] ?? devices['iPhone 13']; delete phone.defaultBrowserType;
   // telefon: start
-  const A = await dev(phone), a = A.p; await a.goto(base);
+  const A = await dev(phone), a = A.p; // Przeglądarka testowa zawsze odmawia powiadomień, więc zgoda i subskrypcja są podstawione.
+  await A.c.addInitScript(() => { let p = 'default', sub = null; Object.defineProperty(Notification, 'permission', { get: () => p }); Notification.requestPermission = async () => (p = 'granted');
+    PushManager.prototype.getSubscription = async () => sub; PushManager.prototype.subscribe = async o => { if (o.applicationServerKey.length !== 65) throw Error('klucz'); return (sub = { endpoint: 'https://web.push.apple.com/tel', options: o, unsubscribe: async () => { sub = null; } }); }; });
+  await a.goto(base);
   await a.screenshot({ path: `${out}/start.png`, fullPage: true }); await over(a, 'start');
   await a.fill('[data-form=start] [name=kg]', '104,2'); await a.fill('[name=goal]', '110'); await a.click('text=Zaczynam');
   assert.match(await a.textContent('[data-form=start] .err'), /niższy/);
@@ -29,6 +32,9 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
   await a.waitForFunction(() => /Klucz się nie/.test(document.querySelector('[data-form=connect] .err').textContent));
   await a.fill('[name=url]', 'https://script.google.com/macros/s/AKfy…długi ciąg…/exec'); await a.click('button:text-is("Połącz")'); assert.match(await a.textContent('[data-form=connect] .err'), /nie jest pełny/);
   await a.fill('[name=url]', ' ' + URLX.replace('/s/', '/u/1/s/') + ' '); await a.fill('[name=key]', '15:02:11 Info Klucz: ' + g.props.KEY + ' '); await a.click('button:text-is("Połącz")'); await a.waitForSelector('.chip.ok');
+  // stary skrypt: synchronizacja działa, przypomnienia proszą o aktualizację
+  { const O = await dev(phone); await O.c.addInitScript(() => { Object.defineProperty(Notification, 'permission', { get: () => 'default' }); }); await O.c.unroute(URLX); await O.c.route(URLX, r => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ ok: true, records: g.post({ key: g.props.KEY, records: [] }).records }) }));
+    await O.p.goto(base); await O.p.click('summary'); await O.p.fill('[name=code]', Buffer.from(`${URLX}|${g.props.KEY}`).toString('base64')); await O.p.click('button:text-is("Połącz")'); await O.p.waitForSelector('.chip.ok'); await O.p.click('nav >> text=Ustawienia'); assert.match(await O.p.textContent('#reminders'), /Zaktualizuj skrypt Google.*Nowa wersja/); await over(O.p, 'stary skrypt'); await O.p.locator('#reminders .note').scrollIntoViewIfNeeded(); await O.p.screenshot({ path: `${out}/stary.png` }); await O.c.close(); }
   // PC: połączenie kodem
   const code = Buffer.from(`${URLX}|${g.props.KEY}`).toString('base64');
   const B = await dev({ viewport: { width: 1280, height: 900 } }), p = B.p; await p.goto(base);
@@ -56,12 +62,26 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
   await p.click('text=Usuń dane z tego'); await p.click('dialog >> text=Anuluj'); assert.ok(await p.evaluate(() => localStorage['rowno.records']));
   await p.click('text=Usuń dane z tego'); await p.click('dialog button[value=yes]'); await p.waitForSelector('.start');
   await p.fill('[data-form=start] [name=kg]', '100'); await p.fill('[data-form=start] [name=goal]', '95'); await p.click('text=Zaczynam'); await p.click('nav >> text=Ustawienia'); await p.setInputFiles('#file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') }); await p.waitForSelector('#toast >> text=To nie jest kopia');
+  // przypomnienia: zapis, przełącznik, synchronizacja, niezapisany plan obok zostaje
+  await a.click('nav >> text=Ustawienia'); await a.fill('[name=rules]', 'Niezapisane'); await a.click('[data-act=remAdd]'); await a.click('[data-k=custom]'); await a.click('dialog .btn.main'); assert.match(await a.textContent('dialog .err'), /Wpisz, o czym/);
+  await a.fill('dialog [name=title]', '<b>Leki</b>'); await a.fill('dialog [name=time]', '08:15'); await a.click('[data-day="6"]'); await a.click('dialog .btn.main');
+  assert.match(await a.textContent('#reminders'), /<b>Leki<\/b>.*08:15, pn, śr, pt, nd/); assert.equal(await a.inputValue('[name=rules]'), 'Niezapisane');
+  await a.click('[data-act=remToggle]'); assert.equal(await a.getAttribute('.switch', 'aria-checked'), 'false'); await a.waitForTimeout(1900);
+  const sv = g.post({ key: g.props.KEY, records: [] }).records.find(r => r.id === 'settings').value; assert.equal(sv.reminders[0].on, false); assert.equal(sv.tz, 'Europe/Warsaw');
+  await a.click('[data-act=pushOn]'); await a.waitForSelector('[data-act=pushTest]'); await a.waitForTimeout(400);
+  await a.click('[data-act=pushTest]'); await a.waitForFunction(() => /Wysłane/.test(document.querySelector('#reminders').textContent)); assert.equal(g.pushes.at(-1).url, 'https://web.push.apple.com/tel');
+  g.push.code = 403; await a.click('[data-act=pushTest]'); await a.waitForFunction(() => /kod 403/.test(document.querySelector('#reminders').textContent)); g.push.code = 201;
+  await a.click('[data-act=pushOff]'); await a.waitForSelector('[data-act=pushOn]'); await a.waitForTimeout(500); assert.deepEqual(g.post({ key: g.props.KEY, test: true }).sent, []);
+  await a.click('[data-act=pushOn]'); await a.waitForSelector('[data-act=pushTest]'); await a.waitForTimeout(400); assert.equal(g.post({ key: g.props.KEY, test: true }).sent.length, 1);
+  // treść powiadomienia w prawdziwym service workerze
+  const sw = A.c.serviceWorkers()[0], say = d => sw.evaluate(async d => { const n = new Date(Date.now() - (d.ago ?? 0) * 6e4), time = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); await (await caches.open('dane-rowno')).put('przypomnienia.json', new Response(JSON.stringify({ test: d.test ? Date.now() : 0, reminders: [{ on: d.on ?? true, time, days: [(n.getDay() + 6) % 7], title: 'Orbitrek', body: '10 minut' }] }))); return (await message()).title; }, d);
+  assert.deepEqual([await say({}), await say({ ago: 40 }), await say({ ago: 200 }), await say({ on: false }), await say({ test: 1 })], ['Orbitrek', 'Orbitrek', 'Równo', 'Równo', 'Powiadomienia działają']);
   console.log('przepływy OK');
   // wygląd
   for (const [n, o] of [['tel', phone], ['tel-ciemny', { ...phone, colorScheme: 'dark' }], ['maly', { ...phone, viewport: { width: 320, height: 640 } }], ['tablet', { viewport: { width: 820, height: 1180 } }], ['pc', { viewport: { width: 1280, height: 900 } }], ['pc-ciemny', { viewport: { width: 1280, height: 900 }, colorScheme: 'dark' }]]) {
     const { p: q, c } = await dev({ deviceScaleFactor: 2, ...o }); await q.goto(base + '?demo');
     for (const [k, l] of [['dzis', 'Dziś'], ['postep', 'Postęp'], ['ustawienia', 'Ustawienia']]) { const t = q.locator('nav button', { hasText: l }).first(); if (!await t.isVisible()) continue; await t.click(); if (k === 'postep') await q.locator('.chart svg').hover(); await over(q, n + k); await cards(q, n + k); await q.screenshot({ path: `${out}/${n}-${k}.png`, fullPage: !/^pc/.test(n) }); }
-    if (n === 'tel' || n === 'maly') { await q.locator('nav button').first().click(); await q.click('text=Dodaj pomiar'); await q.screenshot({ path: `${out}/${n}-okno.png` }); }
+    if (n === 'tel' || n === 'maly') { await q.locator('nav button').first().click(); await q.click('text=Dodaj pomiar'); await q.screenshot({ path: `${out}/${n}-okno.png` }); await q.keyboard.press('Escape'); await q.locator('nav button').last().click(); await q.click('[data-act=remAdd]'); await q.screenshot({ path: `${out}/${n}-przyp.png` }); }
     if (/^(tel|maly|tablet)/.test(n)) { // pasek stoi na dole także po przewinięciu i po klawiaturze
       await q.locator('nav button').first().click().catch(() => {}); if (await q.locator('dialog[open]').count()) { await q.keyboard.press('Escape'); await q.locator('nav button').first().click(); }
       const at = () => q.evaluate(() => { const r = document.querySelector('nav').getBoundingClientRect(); return [Math.round(innerHeight - r.bottom), scrollY, document.documentElement.scrollHeight - innerHeight]; });

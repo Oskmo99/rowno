@@ -10,7 +10,7 @@ await b.close();
 const names = f => [...R(f).matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map(m => m[1]);
 const strip = f => R(f).replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const mod = (f, pre = '') => `(()=>{${pre}\n${strip(f)}\nreturn{${names(f)}}})()`;
-const js = `globalThis.ROWNO_DEMO=true;\nconst L=${mod('logic.js')};\nconst {store}=${mod('store.js', 'const{merge}=L;')};\nconst {syncNow,syncSoon,status,exchange,makeCode,readCode,cleanUrl,cleanKey,URL_RE}=${mod('sync.js')};\nconst {drawChart,kg,shortDate}=${mod('chart.js', 'const{dayNum,addDays}=L;')};\n${strip('app.js')}`;
+const js = `globalThis.ROWNO_DEMO=true;\nconst L=${mod('logic.js')};\nconst {store}=${mod('store.js', 'const{merge}=L;')};\nconst {syncNow,syncSoon,status,exchange,makeCode,readCode,cleanUrl,cleanKey,URL_RE}=${mod('sync.js')};\nconst {drawChart,kg,shortDate}=${mod('chart.js', 'const{dayNum,addDays}=L;')};\nconst {pushSupported,pushOn,deviceId,enablePush,renewPush,disablePush,shareWithWorker}=${mod('push.js')};\n${strip('app.js')}`;
 fs.writeFileSync('podglad.html', R('index.html').replace(/<meta http-equiv.*\n/, '').replace(/<link rel="(manifest|icon|apple-touch-icon)".*\n/g, '')
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>${R('style.css')}</style>`)
   .replace('<script type="module" src="app.js"></script>', () => `<script>(()=>{${js.replace(/<\/script/g, '<\\/script')}})()</script>`).replace('<title>Równo', '<title>Równo – podgląd'));
