@@ -21,7 +21,8 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
   // nawyk, przełączanie
   await a.click('[data-h=bike][data-v="1"]'); assert.match(await a.textContent('.today'), /1 z 3 w tym tygodniu/);
   await a.click('[data-h=bike][data-v="1"]'); assert.match(await a.textContent('.today'), /0 z 3 w tym tygodniu/);
-  await a.click('[data-h=meal][data-v="2"]'); await a.click('[data-act=shorts][data-v="1"]');
+  await a.click('[data-h=bike][data-v="3"]'); assert.match(await a.textContent('.today'), /0 z 3 w tym/); assert.equal(await a.getAttribute('[data-h=bike][data-v="3"]', 'aria-pressed'), 'true');
+  assert.equal(await a.locator('.habit').count(), 6); await a.click('[data-h=meal][data-v="2"]'); await a.click('[data-act=shorts][data-v="1"]');
   // połączenie
   await a.click('nav >> text=Ustawienia'); await a.click('summary');
   await a.fill('[name=url]', URLX); await a.fill('[name=key]', 'zly'); await a.click('button:text-is("Połącz")');
@@ -48,8 +49,8 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
   await p.click('#toast button'); assert.match(await p.textContent('.hero'), /103,4/);
   // niezapisany plan przeżywa synchronizację
   await p.click('nav >> text=Ustawienia'); await p.fill('[name=rules]', 'Moja zasada'); await p.click('.chip'); await p.waitForTimeout(500);
-  assert.equal(await p.inputValue('[name=rules]'), 'Moja zasada'); await p.click('text=Zapisz plan'); await p.waitForTimeout(1800);
-  await a.click('[data-act=sync]'); await a.waitForTimeout(500); assert.equal(await a.evaluate(() => JSON.parse(localStorage['rowno.records']).settings.value.rules), 'Moja zasada');
+  assert.equal(await p.inputValue('[name=rules]'), 'Moja zasada'); await p.uncheck('[value=breakfast]'); await p.check('[value=water]'); await p.click('text=Zapisz plan'); assert.match(await p.textContent('#toast'), /Plan zapisany/); await p.waitForTimeout(1800);
+  await a.click('[data-act=sync]'); await a.waitForTimeout(500); assert.deepEqual([await a.locator('[data-h=breakfast]').count(), await a.locator('[data-h=water]').count()], [0, 3]); assert.equal(await a.evaluate(() => JSON.parse(localStorage['rowno.records']).settings.value.rules), 'Moja zasada');
   // kopia: zapis i odczyt na czystym urządzeniu
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('text=Zapisz kopię')]); const f = await dl.path(); const txt = fs.readFileSync(f, 'utf8'); assert.equal(txt.includes(g.props.KEY), false);
   await p.click('text=Usuń dane z tego'); await p.click('dialog >> text=Anuluj'); assert.ok(await p.evaluate(() => localStorage['rowno.records']));

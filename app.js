@@ -11,6 +11,7 @@ const dni = n => `${n} ${plural(n, 'dzień', 'dni', 'dni')}`;
 
 const DEFAULTS = {
   mode: 'loss', start: null, goal: null, goalDate: '', stageDate: '', interval: 7, alarmKg: 3, alarmDays: 14, bike: 3, stepsGoal: null,
+  habits: ['sleep', 'breakfast', 'meal', 'dinner', 'supper', 'bike'],
   rules: 'Nie opuszczam dwa razy z rzędu.\nNie odrabiam głodówką ani podwójnym treningiem.\nJem w ciągu dnia, żeby nie nadrabiać w nocy.\nNa gorszy dzień robię wersję minimum.',
 };
 const SHORTS = ['Nie wchodzą', 'Wchodzą', 'Dopinają się', 'Wygodne'];
@@ -31,7 +32,7 @@ function seedDemo() {
     const d = L.addDays(t, -i);
     if (i) add('health', d, { steps: 4300 + (i * 977) % 3100, minutes: 12 + (i * 7) % 30 });
     L.HABITS.forEach((h, k) => {
-      const l = h === 'bike' ? [0, 0, 2, 0, 1, 0, 2][i % 7] : i === 0 ? (k ? 0 : 2) : [2, 2, 1, 2, 0, 2, 2][(i + k * 3) % 7];
+      const l = h === 'bike' ? [0, 3, 2, 3, 1, 3, 2][i % 7] : i === 0 ? (k < 3 ? [2, 1, 2][k] : 0) : [2, 2, 1, 2, 3, 2, 2][(i + k * 3) % 7];
       if (l) add('check', d, { level: l }, `check:${d}:${h}`);
     });
   }
@@ -58,12 +59,23 @@ function chip() {
   return `<button class="chip ${status.state}" data-act="sync" aria-label="${t}. Synchronizuj teraz"><i></i>${t}</button>`;
 }
 
+const SHORT = { sleep: 'Sen', breakfast: 'Śniadanie', meal: 'Posiłek', dinner: 'Obiad', supper: 'Kolacja', water: 'Woda', bike: 'Orbitrek' };
+const shownHabits = () => L.HABITS.filter(h => settings().habits.includes(h));
+// [nazwa, podpowiedź, etykieta środkowej odpowiedzi]
 function habitText(name, date) {
   const weekend = L.weekday(date) > 4;
-  if (name === 'meal') return weekend ? ['Posiłek w ciągu dnia', 'Minimum: coś małego przed obiadem'] : ['Posiłek w szkole', 'Minimum: jedna kanapka'];
-  if (name === 'dinner') return weekend ? ['Obiad o stałej porze', 'Minimum: cokolwiek ciepłego'] : ['Obiad zaraz po powrocie', 'Minimum: coś małego przed drzemką'];
-  const n = L.bikeWeek(store.records, date), g = settings().bike;
-  return ['Orbitrek', n >= g ? `${n} z ${g} w tym tygodniu, plan zrobiony` : `${n} z ${g} w tym tygodniu. Minimum: 10 minut`];
+  if (name === 'bike') {
+    const n = L.bikeWeek(store.records, date), g = settings().bike;
+    return ['Orbitrek', `${n} z ${g} w tym tygodniu${n >= g ? ', plan zrobiony' : ''}`, '10 min'];
+  }
+  return {
+    sleep: ['Sen', 'Ostatnia noc, ok. 7 godzin', 'Mało'],
+    breakfast: ['Śniadanie', 'Może być małe', 'Mało'],
+    meal: weekend ? ['Drugie śniadanie', 'Choćby kanapka', 'Mało'] : ['Posiłek w szkole', 'Choćby kanapka', 'Mało'],
+    dinner: ['Obiad', weekend ? 'O stałej porze' : 'Zaraz po powrocie', 'Mało'],
+    supper: ['Kolacja', 'Nie za późno', 'Mało'],
+    water: ['Woda', 'Zamiast słodkich napojów', 'Mało'],
+  }[name];
 }
 
 function alerts(ws, s) {
@@ -96,15 +108,15 @@ function hero(ws, s, t) {
 }
 
 function habits(t) {
-  const date = L.addDays(t, -ui.day);
-  const rows = L.HABITS.map(h => {
-    const [title, sub] = habitText(h, date), l = L.habit(store.records, date, h);
-    const b = (v, cls, txt) => `<button class="${cls}" data-act="habit" data-h="${h}" data-d="${date}" data-v="${v}" aria-pressed="${l === v}" aria-label="${title}: ${v === 1 ? 'minimum' : 'zrobione'}">${txt}</button>`;
-    return `<div class="habit"><div><b>${title}</b><div class="sub">${sub}</div></div><div class="do">${b(1, 'min', 'Minimum')}${b(2, '', l === 2 ? '✓ Zrobione' : 'Zrobione')}</div></div>`;
+  const date = L.addDays(t, -ui.day), list = shownHabits();
+  const rows = list.map(h => {
+    const [title, sub, mid] = habitText(h, date), l = L.habit(store.records, date, h);
+    const b = (v, cls, txt) => `<button class="${cls}" data-act="habit" data-h="${h}" data-d="${date}" data-v="${v}" aria-pressed="${l === v}" aria-label="${title}: ${txt.toLowerCase()}">${txt}</button>`;
+    return `<div class="habit"><div><b>${title}</b><div class="sub">${sub}</div></div><div class="do">${b(3, 'no', 'Nie')}${b(1, 'min', mid)}${b(2, '', 'Tak')}</div></div>`;
   }).join('');
-  const none = d => !['meal', 'dinner'].some(h => L.habit(store.records, d, h));
-  const had = L.HABITS.some(h => [2, 3, 4, 5].some(i => L.habit(store.records, L.addDays(t, -i), h)));
-  const back = ui.day === 0 && had && none(L.addDays(t, -1)) && none(t) ? '<p class="sub mt">Wczoraj puste? Nic nie odrabiasz. Dziś wystarczy wersja minimum.</p>' : '';
+  const none = d => !list.some(h => L.done(L.habit(store.records, d, h)));
+  const had = [2, 3, 4, 5].some(i => !none(L.addDays(t, -i)));
+  const back = ui.day === 0 && had && none(L.addDays(t, -1)) && none(t) ? '<p class="sub mt">Wczoraj puste? Nic nie odrabiasz. Dziś wystarczy „Mało”.</p>' : '';
   return `<section class="card"><div class="head"><h2>Plan dnia</h2>${seg('day', [[1, 'Wczoraj'], [0, 'Dziś']], ui.day, 'Dzień')}</div>${rows}${back}</section>`;
 }
 
@@ -125,7 +137,7 @@ function progressCol(ws, s, t) {
   }
   if (st) stats.push([st.avg.toLocaleString('pl-PL', { useGrouping: 'always' }), `kroków dziennie${s.stepsGoal ? `, cel ${s.stepsGoal.toLocaleString('pl-PL', { useGrouping: 'always' })}` : ''}`]);
   const days = [6, 5, 4, 3, 2, 1, 0].map(i => L.addDays(t, -i));
-  const week = `<div class="week"><span></span>${days.map(d => `<span class="d ${d === t ? 't' : ''}">${['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'][L.weekday(d)]}</span>`).join('')}${[['meal', 'Posiłek'], ['dinner', 'Obiad'], ['bike', 'Orbitrek']].map(([h, n]) => `<span>${n}</span>${days.map(d => { const l = L.habit(store.records, d, h); return `<span class="cell ${['', 'm', 'f'][l]}" role="img" aria-label="${shortDate(d)}: ${['brak', 'minimum', 'zrobione'][l]}">${['', '·', '✓'][l]}</span>`; }).join('')}`).join('')}</div>`;
+  const week = `<div class="week"><span></span>${days.map(d => `<span class="d ${d === t ? 't' : ''}">${['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'][L.weekday(d)]}</span>`).join('')}${shownHabits().map(h => `<span>${SHORT[h]}</span>${days.map(d => { const l = L.habit(store.records, d, h); return `<span class="cell ${['', 'm', 'f', 'x'][l]}" role="img" aria-label="${shortDate(d)}: ${['nie zaznaczono', 'mało', 'tak', 'nie'][l]}">${['', '·', '✓', '–'][l]}</span>`; }).join('')}`).join('')}</div>`;
   const list = ws.map((w, i) => ({ ...w, diff: i ? w.kg - ws[i - 1].kg : null })).reverse();
   const shown = ui.more ? list : list.slice(0, 6);
   return `<section class="card"><div class="head"><h2>Waga</h2>${seg('range', [[30, '1 mies.'], [90, '3 mies.'], [365, 'Rok'], [0, 'Całość']], ui.range, 'Zakres wykresu')}</div>${stats.length ? `<div class="stats">${stats.map(([b, x]) => `<div class="stat"><b>${b}</b><span>${x}</span></div>`).join('')}</div>` : ''}<div class="chart"></div>${ws.length > 1 ? '<div class="legend"><span><i></i>Pomiar</span><span><i class="l"></i>Trend, ważniejszy od pojedynczych dni</span></div>' : ''}</section>
@@ -147,6 +159,7 @@ function settingsCol(s) {
   <div class="two">${field('interval', 'Ważenie co (dni)', s.interval, '', 'inputmode="numeric"')}${field('bike', 'Orbitrek na tydzień', s.bike, '', 'inputmode="numeric"')}</div>
   <div class="two">${field('alarmKg', 'Alarm od (+kg)', num(s.alarmKg))}${field('alarmDays', 'przez (dni)', s.alarmDays, '', 'inputmode="numeric"')}</div>
   ${field('stepsGoal', 'Cel kroków dziennie', num(s.stepsGoal), 'Średnia z 7 dni, opcjonalnie', 'inputmode="numeric"')}
+  <fieldset><legend>W planie dnia pokazuj</legend>${L.HABITS.map(h => `<label class="check"><input type="checkbox" name="habit" value="${h}" ${s.habits.includes(h) ? 'checked' : ''}>${SHORT[h]}</label>`).join('')}</fieldset>
   <label class="f">Moje zasady<span class="hint">Jedna w linii. Aplikacja pokaże je przy alarmie.</span><textarea class="in" name="rules" rows="5" maxlength="1500">${esc(s.rules)}</textarea></label>
   <p class="err" role="alert"></p><button class="btn main wide mt">Zapisz plan</button></form>`;
   const sync = `<section class="card"><div class="head"><h2>Synchronizacja</h2></div>${store.demo ? '<p class="sub">Wyłączona w podglądzie.</p>' : store.sync
@@ -160,7 +173,7 @@ function startScreen() {
   const ios = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const loss = ui.choice === 'loss';
-  return `<main class="start"><h1>Równo</h1><p>Raz w tygodniu waga, codziennie trzy proste rzeczy. Reszta to trend.</p>
+  return `<main class="start"><h1>Równo</h1><p>Raz w tygodniu waga, codziennie kilka prostych rzeczy. Reszta to trend.</p>
   ${ios && !installed ? '<div class="note"><h2>Najpierw dodaj ikonę</h2><p>W Safari wybierz Udostępnij, a potem „Do ekranu początkowego”, i otwórz aplikację z ikony. Dane wpisane tutaj tam się nie pojawią.</p></div>' : ''}
   <form class="card" data-form="start">${seg('choice', [['loss', 'Chudnę'], ['keep', 'Utrzymuję wagę']], ui.choice, 'Tryb')}<div class="two">${field('kg', 'Waga dziś (kg)', '')}${field('goal', loss ? 'Cel etapu (kg)' : 'Waga do utrzymania (kg)', '')}</div>${loss ? field('goalDate', 'Termin etapu', '', 'Możesz zostawić puste', 'type="date"') : ''}<p class="err" role="alert"></p><button class="btn main wide mt">Zaczynam</button></form>
   <details class="card"><summary>Mam już dane na innym urządzeniu</summary>${connectForm()}</details></main>`;
@@ -350,6 +363,7 @@ const forms = {
     const int = (n, lo, hi) => { const v = Number(f[n].value); return Number.isInteger(v) && v >= lo && v <= hi ? v : null; };
     const interval = int('interval', 1, 31), bike = int('bike', 1, 7), alarmDays = int('alarmDays', 1, 60);
     const raw = f.stepsGoal.value.replace(/\s/g, ''), stepsGoal = raw ? Number(raw) : null;
+    const habits = [...f.querySelectorAll('[name=habit]:checked')].map(x => x.value);
     if (!g) return err('Cel: wpisz wagę w kilogramach, np. 96.');
     if (!st) return err('Start etapu: wpisz wagę w kilogramach.');
     if (mode === 'loss' && g >= st) return err('Cel musi być niższy niż waga na starcie etapu.');
@@ -358,7 +372,8 @@ const forms = {
     if (!(a >= 0.5 && a <= 20)) return err('Alarm: podaj od 0,5 do 20 kg.');
     if (!alarmDays) return err('Alarm: podaj od 1 do 60 dni.');
     if (stepsGoal !== null && !(Number.isInteger(stepsGoal) && stepsGoal >= 500 && stepsGoal <= 50000)) return err('Kroki: podaj od 500 do 50 000 albo zostaw puste.');
-    setSettings({ mode, goal: g, start: st, goalDate: f.goalDate.value, interval, bike, alarmKg: a, alarmDays, stepsGoal, rules: f.rules.value.trim(), ...(mode !== settings().mode ? { stageDate: today() } : {}) });
+    if (!habits.length) return err('Plan dnia: zostaw przynajmniej jedną rzecz.');
+    setSettings({ mode, habits, goal: g, start: st, goalDate: f.goalDate.value, interval, bike, alarmKg: a, alarmDays, stepsGoal, rules: f.rules.value.trim(), ...(mode !== settings().mode ? { stageDate: today() } : {}) });
     ui.mode = undefined; changed(); toast('Plan zapisany');
   },
   async connect(f, err) {

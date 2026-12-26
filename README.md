@@ -1,6 +1,6 @@
 # Równo
 
-Prosta aplikacja webowa na telefon i komputer: cotygodniowa waga, trend i trzy codzienne nawyki. Bez serwera i bez reklam.
+Prosta aplikacja webowa na telefon i komputer: cotygodniowa waga, trend i plan dnia (posiłki, sen, ruch). Bez serwera i bez reklam.
 
 - Dane są na urządzeniu i, jeśli włączysz synchronizację, w Twoim własnym Arkuszu Google. W tym repozytorium jest tylko kod.
 - Uruchomienie krok po kroku: [INSTRUKCJA.md](INSTRUKCJA.md)

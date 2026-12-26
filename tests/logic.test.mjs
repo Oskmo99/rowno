@@ -56,6 +56,6 @@ test('scalanie: nowszy wygrywa, usunięcie zostaje, śmieci odpadają', () => {
 });
 test('orbitrek liczony od poniedziałku', () => {
   const c = d => ({ [`check:${d}:bike`]: { value: { level: 1 } } });
-  const rec = { ...c('2026-12-20'), ...c('2026-12-21'), ...c('2026-12-27') };
+  const rec = { 'check:2026-12-23:bike': { value: { level: 3 } }, ...c('2026-12-20'), ...c('2026-12-21'), ...c('2026-12-27') };
   assert.equal(L.bikeWeek(rec, '2026-12-24'), 2);
 });

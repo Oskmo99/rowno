@@ -1,6 +1,6 @@
 // Czysta logika: bez DOM i bez sieci, żeby dało się ją testować.
 const DAY = 86400000;
-export const HABITS = ['meal', 'dinner', 'bike'];
+export const HABITS = ['sleep', 'breakfast', 'meal', 'dinner', 'supper', 'water', 'bike'];
 
 export function iso(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -92,11 +92,12 @@ export function requiredPace(kg, goal, today, date) {
 
 export function habit(records, date, name) {
   const r = records[`check:${date}:${name}`];
-  return r && !r.deleted ? r.value.level : 0; // 0 nie, 1 minimum, 2 całość
+  return r && !r.deleted ? r.value.level : 0; // 0 nie zaznaczono, 1 mało, 2 tak, 3 nie
 }
+export const done = level => level === 1 || level === 2;
 export function bikeWeek(records, date) {
   const s = weekStart(date);
-  return [0, 1, 2, 3, 4, 5, 6].filter(i => habit(records, addDays(s, i), 'bike') > 0).length;
+  return [0, 1, 2, 3, 4, 5, 6].filter(i => done(habit(records, addDays(s, i), 'bike'))).length;
 }
 
 const valid = r => r && typeof r.id === 'string' && ['weight', 'check', 'shorts', 'settings', 'health'].includes(r.type)

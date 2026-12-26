@@ -1,5 +1,5 @@
 // Przy każdej zmianie plików podnieś numer wersji, inaczej urządzenia zostaną przy starej.
-const VERSION = 'rowno-2';
+const VERSION = 'rowno-3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'store.js', 'sync.js', 'chart.js',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
