@@ -85,7 +85,7 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
     if (/^(tel|maly|tablet)/.test(n)) { // pasek stoi na dole także po przewinięciu i po klawiaturze
       await q.locator('nav button').first().click().catch(() => {}); if (await q.locator('dialog[open]').count()) { await q.keyboard.press('Escape'); await q.locator('nav button').first().click(); }
       const at = () => q.evaluate(() => { const r = document.querySelector('nav').getBoundingClientRect(); return [Math.round(innerHeight - r.bottom), scrollY, document.documentElement.scrollHeight - innerHeight]; });
-      assert.deepEqual(await at(), [0, 0, 0], n); await q.evaluate(() => { document.querySelector('.scroll').scrollTop = 400; }); assert.deepEqual(await at(), [0, 0, 0], n);
+      assert.deepEqual(await at(), [0, 0, 0], n); assert.equal(await q.evaluate(() => getComputedStyle(document.querySelector('.shell')).position), 'fixed'); await q.evaluate(() => { document.querySelector('.scroll').scrollTop = 400; }); assert.deepEqual(await at(), [0, 0, 0], n);
       const y = await q.evaluate(() => document.querySelector('.scroll').scrollTop); await q.evaluate(() => document.querySelector('[data-h=supper][data-v="2"]').click()); assert.equal(await q.evaluate(() => document.querySelector('.scroll').scrollTop), y);
       assert.notEqual(await q.evaluate(() => getComputedStyle(document.querySelector('nav')).position), 'fixed'); }
     await c.close(); }

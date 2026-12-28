@@ -10,6 +10,7 @@ const today = () => L.iso(new Date());
 const plural = (n, a, b, c) => (n === 1 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 const dni = n => `${n} ${plural(n, 'dzień', 'dni', 'dni')}`;
 
+const VERSION = 6; // ten sam numer co w sw.js
 const DEFAULTS = {
   mode: 'loss', start: null, goal: null, goalDate: '', stageDate: '', interval: 7, alarmKg: 3, alarmDays: 14, bike: 3, stepsGoal: null,
   habits: ['sleep', 'breakfast', 'meal', 'dinner', 'supper', 'bike'], reminders: [],
@@ -79,7 +80,7 @@ function habitText(name, date) {
   return {
     sleep: ['Sen', 'Ok. 7 godzin', 'Mało'],
     breakfast: ['Śniadanie', 'Może być małe', 'Mało'],
-    meal: weekend ? ['Drugi posiłek', 'Choćby kanapka', 'Mało'] : ['Posiłek w szkole', 'Choćby kanapka', 'Mało'],
+    meal: ['Drugi posiłek', weekend ? 'Choćby kanapka' : 'W szkole lub w domu', 'Mało'],
     dinner: ['Obiad', weekend ? 'O stałej porze' : 'Zaraz po powrocie', 'Mało'],
     supper: ['Kolacja', 'Nie za późno', 'Mało'],
     water: ['Woda', 'Zamiast słodkich napojów', 'Mało'],
@@ -176,10 +177,10 @@ function settingsCol(s) {
     ? `<p class="sub">Połączono z Twoim Arkuszem Google.${status.error === 'key' ? ' Klucz jest nieprawidłowy, połącz urządzenie ponownie.' : status.error === 'server' ? ' Ostatnia próba się nie udała. Dane są bezpieczne na urządzeniu i zostaną wysłane później.' : ''}</p><div class="row mt"><button class="btn main" data-act="sync">Synchronizuj</button><button class="btn" data-act="code">Kopiuj kod dla drugiego urządzenia</button><button class="btn" data-act="unlink">Odłącz</button></div><p class="sub mt">Kod daje pełny dostęp do pomiarów. Traktuj go jak hasło.</p>`
     : `<p class="sub" style="margin-bottom:16px">Dane są teraz tylko na tym urządzeniu.</p>${connectForm()}`}</section>`;
   const data = `<section class="card"><div class="head"><h2>Kopia danych</h2></div><p class="sub">Plik zawiera pomiary i plan, bez klucza synchronizacji.</p><div class="row mt"><button class="btn" data-act="export">Zapisz kopię</button><button class="btn" data-act="import">Wczytaj kopię</button></div><input type="file" id="file" accept=".json,application/json" hidden>${store.demo ? '' : '<button class="btn danger wide mt" data-act="wipe">Usuń dane z tego urządzenia</button>'}</section>`;
-  return `${plan}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${reminderCard()}${sync}${data}</div>`;
+  return `${plan}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${reminderCard()}${sync}${data}<p class="ver">Wersja ${VERSION}</p></div>`;
 }
 
-const KINDS = { bike: ['Orbitrek', 'Na gorszy dzień wystarczy 10 minut.'], weight: ['Ważenie', 'Rano, przed śniadaniem.'], breakfast: ['Śniadanie', 'Może być małe.'], meal: ['Posiłek w szkole', 'Choćby kanapka.'], dinner: ['Obiad', 'Zjedz, zanim położysz się spać.'], supper: ['Kolacja', 'Żeby nie nadrabiać w nocy.'], water: ['Woda', 'Szklanka wystarczy.'], sleep: ['Pora spać', 'Jutro będzie łatwiej.'], custom: ['Własne', ''] };
+const KINDS = { bike: ['Orbitrek', 'Na gorszy dzień wystarczy 10 minut.'], weight: ['Ważenie', 'Rano, przed śniadaniem.'], breakfast: ['Śniadanie', 'Może być małe.'], meal: ['Drugi posiłek', 'Choćby kanapka.'], dinner: ['Obiad', 'Zjedz, zanim położysz się spać.'], supper: ['Kolacja', 'Żeby nie nadrabiać w nocy.'], water: ['Woda', 'Szklanka wystarczy.'], sleep: ['Pora spać', 'Jutro będzie łatwiej.'], custom: ['Własne', ''] };
 const DAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
 const remTitle = r => (r.kind === 'custom' ? r.title : KINDS[r.kind][0]);
 const daysText = d => (d.length === 7 ? 'codziennie' : d.join() === '0,1,2,3,4' ? 'pn–pt' : d.join() === '5,6' ? 'weekend' : d.map(x => DAYS[x]).join(', '));

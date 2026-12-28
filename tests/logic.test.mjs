@@ -59,3 +59,10 @@ test('orbitrek liczony od poniedziałku', () => {
   const rec = { 'check:2026-12-23:bike': { value: { level: 3 } }, ...c('2026-12-20'), ...c('2026-12-21'), ...c('2026-12-27') };
   assert.equal(L.bikeWeek(rec, '2026-12-24'), 2);
 });
+
+import fs from 'node:fs';
+test('numer wersji w aplikacji i w sw.js jest ten sam, a układ nie używa vh', () => {
+  const r = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  assert.equal(r('app.js').match(/VERSION = (\d+)/)[1], r('sw.js').match(/rowno-(\d+)/)[1]);
+  assert.doesNotMatch(r('style.css').match(/\.shell\{[^}]*\}/g).join(''), /\d[dls]?vh/);
+});
